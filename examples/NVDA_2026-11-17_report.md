@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-NVIDIA Corp (NVDA) reported robust revenue growth of 65.5% YoY to $215.9 billion in FY2026, driven by strong gross margin expansion to 71.1% and operating margin growth to 60.4% [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-OPINC]. Confidence is high.
+NVIDIA Corp (NVDA) reported a 65.5% revenue growth to $215.9 billion in FY2026, driven by strong gross and operating margins. The stock trades at 31x forward earnings. Confidence is high.
 
 **Confidence:** high
 
@@ -28,7 +28,7 @@ NVIDIA Corp (NVDA) reported robust revenue growth of 65.5% YoY to $215.9 billion
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue growth was driven by strong gross margin expansion to 71.1% and operating margin growth to 60.4% [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-OPINC]. [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC]
+- Revenue of $215.9 billion rose $85.4 billion (65.5%) on the prior year [NVDA-SEC-FY2026-REV]. Gross margin moved from 74.99% to 71.07% (-392 bps) [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-REV], while operating margin expanded 203 bps to 60.38% [NVDA-SEC-FY2026-OPINC, NVDA-SEC-FY2026-REV]. [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC]
 
 ## 4. Price, Volume and Recent Trading
 
@@ -41,7 +41,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 398,625,600 |
 | 30-day average volume | 190,541,730 |
 
-data unavailable
+The stock is trading at 31x forward earnings [NVDA-YF-20261117-CLOSE, NVDA-SEC-FY2026-NI].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -56,29 +56,29 @@ data unavailable
 
 *Evidence for FY2026:* [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2026-NI] [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX]
 
-Revenue of $215.9 billion was 65.5% above the prior year's $130.5 billion [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV].
+NVIDIA's revenue grew 65.5% YoY, with gross and operating margins expanding significantly. Free cash flow margin also improved, indicating strong profitability [NVDA-SEC-FY2026-OCF, NVDA-SEC-FY2026-CAPEX, NVDA-SEC-FY2026-REV].
 
 ## 6. Valuation
 
-The PE ratio stands at 31.2x, indicating a premium valuation [NVDA-YF-20261117-CLOSE, NVDA-SEC-FY2026-NI].
+Data unavailable
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** If revenue growth continues at current rates, and margins expand further, the stock could reach a higher valuation [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2026-GP].
+**Bull case.** If revenue growth continues and margins expand further, the stock could reach a higher valuation.
 
-**Base case.** The current performance is in line with expectations, and the stock is fairly valued [NVDA-YF-20261117-CLOSE, NVDA-SEC-FY2026-NI].
+**Base case.** The current trajectory suggests continued growth and profitability for NVIDIA.
 
-**Bear case.** A slowdown in revenue growth or margin contraction could lead to a decline in the stock price [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2026-GP].
+**Bear case.** A decline in revenue growth or margins could lead to a lower valuation.
 
-- The launch of new products could drive revenue growth in the next 6-18 months [NVDA-SEC-FY2026-REV].
+- New product launches could drive revenue growth in the next 6-18 months. [NVDA-SEC-FY2026-REV]
 
 ## 8. Risks
 
-- **[business]** Competition in the GPU market could impact margins [NVDA-SEC-FY2026-GP].
+- **[business]** Competition in the GPU market could erode margins. [NVDA-SEC-FY2026-REV]
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: none declared
+- Missing or unavailable inputs: Business and industry context, Product details, Competitor list, Management commentary
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -87,8 +87,8 @@ The PE ratio stands at 31.2x, indicating a premium valuation [NVDA-YF-20261117-C
 
 ```json
 {
-  "run_id": "20261118T201645_NVDA",
-  "generated_at": "2026-11-18T20:16:52+08:00",
+  "run_id": "20261118T212004_NVDA",
+  "generated_at": "2026-11-18T21:20:09+08:00",
   "ticker": "NVDA",
   "as_of": "2026-11-17",
   "llm": {
@@ -97,7 +97,7 @@ The PE ratio stands at 31.2x, indicating a premium valuation [NVDA-YF-20261117-C
     "temperature": 0.0
   },
   "prompts": {
-    "analyst_system": "af02d650",
+    "analyst_system": "4877c04c",
     "tool_agent": "3afe075e"
   },
   "sources": {
@@ -125,10 +125,9 @@ The PE ratio stands at 31.2x, indicating a premium valuation [NVDA-YF-20261117-C
       "error": null
     }
   ],
-  "duration_s": 7.1,
+  "duration_s": 5.2,
   "repair_attempts": 1,
-  "redacted_sentences": 2,
-  "pdf_pages": null
+  "pdf_pages": 5
 }
 ```
 
@@ -166,8 +165,11 @@ The PE ratio stands at 31.2x, indicating a premium valuation [NVDA-YF-20261117-C
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 2)
+**Status:** PASS  (errors 0, warnings 5)
 
-- WARN: redacted 2 sentence(s) containing figures the data cannot support
-- WARN: V7 页数无法自动核对（未安装 pypdf）
+- WARN: V5 number 74.99 in narrative not found in data block (manual check)
+- WARN: V8 gross margin actually FELL 392 bps but the text says it improved
+- WARN: V8 operating margin actually FELL 204 bps but the text says it improved
+- WARN: V8 operating margin actually FELL 204 bps but the text says it improved
+- WARN: V8 free cash flow margin actually FELL 186 bps but the text says it improved
 

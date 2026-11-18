@@ -56,7 +56,7 @@ company_research/
       ├── sources.py      SEC EDGAR + Yahoo (only network layer)
       ├── tools.py        three tools + unified envelope
       ├── llm.py          OpenAI-compatible client
-      ├── agents.py       orchestration + V1–V7 + repair/redact
+      ├── agents.py       orchestration + V1–V8 + repair/redact
       ├── report.py       11-section Markdown note
       └── pdf.py          A4 rendering + page assertion
 tests/                    8 tests

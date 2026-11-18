@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-Microsoft Corp's revenue grew 17.8% YoY to $331.8 billion in FY2026, driven by strong operating margins of 46.8% and net margins of 40.3% [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI]. The stock trades at a PE ratio of 28.1x, reflecting market optimism [MSFT-YF-20261117-CLOSE].
+Microsoft Corp's revenue increased by $50.12 billion (17.7%) YOY to $331.84 billion in FY2026, with operating income rising $26.71 billion (20.8%) to $155.24 billion. [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-OPINC, MSFT-YF-20261117-CLOSE]
 
 **Confidence:** high
 
@@ -28,7 +28,7 @@ Microsoft Corp's revenue grew 17.8% YoY to $331.8 billion in FY2026, driven by s
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue growth was driven by strong operating margins and net margins, indicating efficient operations [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI]. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-NI]
+- Revenue growth was driven by a strong increase in operating income of $26.71 billion (20.8%) to $155.24 billion in FY2026. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
 
 ## 4. Price, Volume and Recent Trading
 
@@ -41,7 +41,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 27,914,600 |
 | 30-day average volume | 25,064,550 |
 
-The stock is trading at a PE ratio of 28.1x, which is slightly above the historical average, suggesting market optimism about the company's future growth prospects [MSFT-YF-20261117-CLOSE].
+[MSFT-YF-20261117-CLOSE, MSFT-SEC-FY2026-NI]
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -56,30 +56,29 @@ The stock is trading at a PE ratio of 28.1x, which is slightly above the histori
 
 *Evidence for FY2026:* [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-OCF] [MSFT-SEC-FY2026-CAPEX]
 
-Microsoft's financial performance in FY2026 was robust, with revenue growth of 17.8% and strong margins. The company's free cash flow margin stood at 20.2%, indicating healthy profitability [MSFT-SEC-FY2026-OCF, MSFT-SEC-FY2026-CAPEX, MSFT-SEC-FY2026-REV].
+The free cash flow margin stood at 20.2%. [MSFT-SEC-FY2026-GP, MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-OCF, MSFT-SEC-FY2026-CAPEX]
 
 ## 6. Valuation
 
-data unavailable
+The current forward P/E ratio of 28.1x appears reasonable given the company's growth prospects and financial health. [MSFT-YF-20261117-CLOSE, MSFT-SEC-FY2026-NI]
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** If revenue growth continues at the current pace and margins expand further, the stock could appreciate significantly.
+**Bull case.** If revenue growth continues at current rates and margins expand further, the stock could appreciate significantly.
 
-**Base case.** The current market valuation reflects a reasonable expectation of the company's future performance.
+**Base case.** The current trajectory of revenue growth and margin expansion is expected to continue, supporting the current valuation.
 
-**Bear case.** A slowdown in revenue growth or a decline in margins could negatively impact the stock price.
+**Bear case.** A slowdown in revenue growth or margin contraction could lead to a decline in the stock price.
 
-- Potential catalysts include the launch of new products and services, as well as continued growth in cloud computing and other high-margin segments.
+- Potential catalysts include continued growth in cloud computing and enterprise services. [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-OPINC]
 
 ## 8. Risks
 
-- **[business]** Competition in the technology industry could lead to a loss of market share and reduced profitability.
-- **[regulatory]** Regulatory changes could impact the company's operations and profitability.
+- **[business]** Competition in the technology industry could lead to margin pressure. [MSFT-SEC-FY2026-OPINC]
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: Business and industry context, Product detail, Competitor list, Management commentary
+- Missing or unavailable inputs: none declared
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -88,8 +87,8 @@ data unavailable
 
 ```json
 {
-  "run_id": "20261118T201756_MSFT",
-  "generated_at": "2026-11-18T20:18:03+08:00",
+  "run_id": "20261118T212125_MSFT",
+  "generated_at": "2026-11-18T21:21:30+08:00",
   "ticker": "MSFT",
   "as_of": "2026-11-17",
   "llm": {
@@ -98,7 +97,7 @@ data unavailable
     "temperature": 0.0
   },
   "prompts": {
-    "analyst_system": "af02d650",
+    "analyst_system": "4877c04c",
     "tool_agent": "3afe075e"
   },
   "sources": {
@@ -126,9 +125,10 @@ data unavailable
       "error": null
     }
   ],
-  "duration_s": 6.3,
-  "repair_attempts": 0,
-  "pdf_pages": null
+  "duration_s": 5.0,
+  "repair_attempts": 1,
+  "redacted_sentences": 3,
+  "pdf_pages": 5
 }
 ```
 
@@ -166,7 +166,8 @@ data unavailable
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 1)
+**Status:** PASS  (errors 0, warnings 2)
 
-- WARN: V7 页数无法自动核对（未安装 pypdf）
+- WARN: redacted 3 sentence(s) containing figures the data cannot support
+- WARN: V5 number 17.7 in narrative not found in data block (manual check)
 

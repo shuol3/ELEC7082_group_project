@@ -72,7 +72,7 @@ python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --pdf
 阶段 B  取数         SEC companyfacts（10-K/20-F）+ Yahoo chart API → 全部转成 Evidence
 阶段 C  算指标       营收增速、毛利率、营业/净利率、FCF、capex 强度、市值、P/E（Decimal，可复现）
 阶段 D  结构化分析   注入数据块 + 可用证据 ID，JSON mode 输出固定 schema
-阶段 E  核验 V1–V6   不过 → 带错误清单退回重写（1 轮）→ 仍不过 → 删句
+阶段 E  核验 V1–V8   不过 → 带错误清单退回重写（1 轮）→ 仍不过 → 删句
 阶段 F  渲染         Markdown → A4 PDF，页数断言（V7）
 ```
 
@@ -86,9 +86,13 @@ python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --pdf
 | V2 | 指标挂的证据是否存在 | 缺失科目导致的空引用 |
 | V3 | 用证据原始值重算比率 | 被篡改的指标 |
 | V4 | 免责声明是否存在 | — |
-| V5 | 正文数字能否在数据块里找到 | 33.0% 被写成 33.1% |
-| V6 | 美元金额/百分比是否在数据范围内 | 编造目标价 `$400`、`$320-$360` |
+| V5 | 正文数字能否在数据块或派生值里找到 | 33.0% 被写成 33.1% |
+| V6 | 金额/百分比/基点是否可由数据重算 | 编造目标价 `$400`；错误 bps |
 | V7 | PDF 页数 ≤10 | — |
+| V8 | **方向一致性**：说"改善"但实际下降 | "margin expanded" 而毛利率实跌 392bps |
+
+> **允许派生数字**：模型可以自己算差额、增速、利润率和 bps 变动，只要校验器能重算出来。
+> 这是为了让报告有分析、而不是复述表格；预测值和目标价仍然禁止。
 
 ## 六、目录与"我该改哪个文件"
 
@@ -104,10 +108,10 @@ company_research/
       ├── sources.py        唯一联网层：SEC EDGAR + Yahoo
       ├── tools.py          3 个工具 + 统一返回信封
       ├── llm.py            OpenAI 兼容客户端（换供应商只改 .env）
-      ├── agents.py         编排 + V1–V7 + 重写/删句
+      ├── agents.py         编排 + V1–V8 + 重写/删句
       ├── report.py         11 段报告渲染
       └── pdf.py            A4 排版 + 页数断言
-tests/                      8 个测试
+tests/                      7 个测试
 examples/                   NVDA / MSFT 的真实产物（PDF + MD）
 check_api.py                30 秒能力自检
 run_batch.py                批量跑

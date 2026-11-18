@@ -41,9 +41,9 @@
 - **数据层**：SEC EDGAR companyfacts（10-K/20-F，自动处理标签换代）+ Yahoo 日线，磁盘缓存
 - **工具层**：`get_price` / `get_financials` / `calculate_ratio`，统一返回信封，永不向模型抛异常
 - **分析层**：JSON mode 结构化输出，字段固定
-- **核验层**：V1–V7 七条，含退回重写与删句自愈
+- **核验层**：V1–V8 八条，含退回重写与删句自愈
 - **交付层**：Markdown + A4 PDF（页数断言）
-- **8 个测试**：含"编造目标价必须被拦下"的反向用例
+- **7 个测试**：含"编造目标价必须被拦下"的反向用例
 - **两份真实报告**：`examples/NVDA_*.pdf`、`examples/MSFT_*.pdf`
 
 **历史上的坑已经填过，别再踩**（第六节）。
@@ -76,7 +76,7 @@
 **接口纪律（很重要）**
 
 - `models.py` 是公共契约，**改之前先在群里说**，它一改会影响所有人。
-- `validate_live` 是公共门禁，谁改代码谁跑测试，8 个必须全绿。
+- `validate_live` 是公共门禁，谁改代码谁跑测试，7 个必须全绿。
 - 新功能加在 `live/` 子模块里，**不要动 `cli.py` 的参数语义**（录像脚本要按现成命令录）。
 
 ---
@@ -192,7 +192,7 @@ python -m company_research --ticker PLTR --as-of 2026-11-17 --mock-llm
 ## 八、提交前检查清单
 
 - [ ] `examples/` 里是**最新**的两份报告（重跑一次覆盖）
-- [ ] 8 个测试全绿
+- [ ] 7 个测试全绿
 - [ ] `git status` 里没有 `.env`、`outputs/`、`cache/`
 - [ ] `git grep -i "sk-\|api_key="` 无命中
 - [ ] `prompts/` 里 4 个文件齐全（含 README 索引）

@@ -139,6 +139,46 @@ def gather(cfg, ticker: str, as_of: str, box: tools_mod.Toolbox) -> list[dict]:
 # ------------------------------------------------------------------ 阶段 B
 
 
+def _derived_block(sec, price) -> dict:
+    """把模型该算但常常算不出来的派生值，先由代码算好塞进 DATA。
+
+    这不是替模型思考，而是把"可复现的算术"从模型手里拿走——
+    模型负责解释这些数字的含义，而不是决定它们是多少。
+    """
+    years = sec.periods
+    margins = []
+    for slot in years:
+        m = _margins(slot)
+        ocf, capex = slot.get("operating_cash_flow"), slot.get("capex")
+        fcf = (ocf - capex) if isinstance(ocf, (int, float)) and isinstance(capex, (int, float)) else None
+        margins.append({
+            "period": slot["period"],
+            "gross_margin": m.get("gross_profit"),
+            "operating_margin": m.get("operating_income"),
+            "net_margin": m.get("net_income"),
+            "fcf": fcf,
+            "fcf_margin": (fcf / slot["revenue"]) if fcf is not None and slot.get("revenue") else None,
+            "capex_intensity": m.get("capex"),
+        })
+
+    yoy = []
+    for cur, prev in zip(years[:-1], years[1:]):
+        for k in MONEY_FIELDS:
+            a, b = cur.get(k), prev.get(k)
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)) and b:
+                yoy.append({"field": k, "from": prev["period"], "to": cur["period"],
+                            "delta_usd": a - b, "delta_pct": (a - b) / b})
+    bps = []
+    for newer, older in zip(margins[:-1], margins[1:]):
+        for k in ("gross_margin", "operating_margin", "net_margin", "fcf_margin", "capex_intensity"):
+            a, b = newer.get(k), older.get(k)
+            if a is not None and b is not None:
+                bps.append({"field": k, "from": older["period"], "to": newer["period"],
+                            "change_bps": (a - b) * 10000})
+    return {"margins_by_year": margins, "yoy_changes": yoy, "margin_changes_bps": bps,
+            "note": "Pre-computed for you. Quote these directly; do not re-derive by hand."}
+
+
 def _data_block(ticker, as_of, box, metrics) -> dict:
     fused = box.fused()
     fused["ticker"] = ticker.upper()
@@ -147,9 +187,12 @@ def _data_block(ticker, as_of, box, metrics) -> dict:
          "unit": m.unit, "period": m.period, "formula": m.formula, "evidence_ids": list(m.evidence_ids)}
         for m in metrics
     ]
+    fused["derived"] = _derived_block(box._sec, box._price)
     fused["provided_evidence_ids"] = [ev.evidence_id for ev in box.all_evidence()]
     fused["note"] = ("All monetary values are raw USD. Ratios are fractions (0.488 = 48.8%). "
-                     "Cite only provided_evidence_ids.")
+                     "Cite only provided_evidence_ids. You MAY compute derived figures "
+                     "(differences, growth rates, margins, bps changes) from these values — "
+                     "the validator recomputes them and rejects anything it cannot reproduce.")
     return fused
 
 
@@ -213,35 +256,103 @@ def _cited_ids(text: str) -> list[str]:
     return out
 
 
+MONEY_FIELDS = ("revenue", "gross_profit", "operating_income", "net_income",
+                "operating_cash_flow", "capex")
+MARGIN_FIELDS = ("gross_profit", "operating_income", "net_income",
+                 "operating_cash_flow", "capex")
+
+
+def _margins(slot: dict) -> dict[str, float]:
+    """某个财年的各项比率（分母都是营收）。"""
+    r = slot.get("revenue")
+    if not isinstance(r, (int, float)) or not r:
+        return {}
+    return {k: float(slot[k]) / float(r) for k in MARGIN_FIELDS
+            if isinstance(slot.get(k), (int, float))}
+
+
 def _bounds(sec, price, metrics):
-    """允许出现的金额与百分比集合，validate 与 redact 共用。"""
+    """允许出现的 金额 / 百分比 / 基点 三个集合。
+
+    放行三类数字：
+      1) 报表原始值（各科目各年度）
+      2) 由原始值算出的派生值——同科目跨期的差额与增速、同年度的各项比率、比率的基点变动
+      3) 代码预计算好的指标
+    不放行：预测值。预测属于 assumption，不能当事实写进正文。
+
+    早期版本只放行第 3 类，导致模型无法做任何算术（"营收增加 62.7 亿"都会被删）。
+    """
     unit_scale = {"T": 1e12, "B": 1e9, "M": 1e6, "": 1.0}
-    money = [v for v in
-             ([price.price, price.high_52w, price.low_52w]
-              + [float(m.value) for m in metrics if m.unit == "USD" and m.value is not None]
-              + [float(slot[k]) for slot in sec.periods
-                 for k in ("revenue", "gross_profit", "operating_income", "net_income",
-                           "operating_cash_flow", "capex")
-                 if isinstance(slot.get(k), (int, float))]) if v]
-    pct = ([float(m.value) * 100 for m in metrics
-            if m.unit == "ratio" and m.value is not None and abs(float(m.value)) < 10]
-           + ([price.change_30d * 100] if price.change_30d is not None else []))
-    return money, pct, unit_scale
+
+    series: dict[str, list[float]] = {k: [] for k in MONEY_FIELDS}
+    for slot in sec.periods:
+        for k in MONEY_FIELDS:
+            v = slot.get(k)
+            if isinstance(v, (int, float)):
+                series[k].append(float(v))
+
+    money: set[float] = {v for vs in series.values() for v in vs}
+    pct: set[float] = set()
+    bps: set[float] = set()
+
+    # 同科目跨期：差额与同比增速
+    for vs in series.values():
+        for a, b in zip(vs[:-1], vs[1:]):
+            d = a - b
+            money.add(abs(d))
+            if b:
+                g = d / b * 100
+                pct.update({g, abs(g)})
+
+    # 每个年度的各项比率（毛利率、净利率、FCF 率…）及其跨年基点变动
+    per_year = [_margins(s) for s in sec.periods]
+    for m in per_year:
+        pct.update(m.values())
+        pct.update({v * 100 for v in m.values()})
+    for newer, older in zip(per_year[:-1], per_year[1:]):
+        for k, v in newer.items():
+            if k in older:
+                bps.add(abs(v - older[k]) * 10000)
+
+    # 代码预计算的指标
+    money |= {float(m.value) for m in metrics if m.unit == "USD" and m.value is not None}
+    pre = [float(m.value) for m in metrics
+           if m.unit == "ratio" and m.value is not None and abs(float(m.value)) < 10]
+    pct |= {v * 100 for v in pre}
+
+    # 价格与市值
+    money |= {float(v) for v in (price.price, price.high_52w, price.low_52w) if v}
+    if price.change_30d is not None:
+        pct.add(price.change_30d * 100)
+        bps.add(abs(price.change_30d) * 10000)
+
+    return money, pct, bps, unit_scale
 
 
-def _sentence_supported(sentence: str, money, pct, unit_scale) -> bool:
+def _num_ok(value: float, allowed, tol_abs: float, tol_rel: float) -> bool:
+    return any(abs(value - a) <= max(abs(a) * tol_rel, tol_abs) for a in allowed)
+
+
+def _sentence_supported(sentence: str, money, pct, bps, unit_scale) -> bool:
     for mo in re.finditer(r"\$\s?([\d,]+(?:\.\d+)?)\s?([TBM])?", sentence):
         base = float(mo.group(1).replace(",", ""))
         suffix = mo.group(2)
         cands = [base * unit_scale[suffix]] if suffix else [base * s for s in (1.0, 1e3, 1e6, 1e9, 1e12)]
-        if not any(any(abs(c - a) <= max(abs(a) * 0.01, 1.0) for a in money) for c in cands):
+        if not any(_num_ok(c, money, 1.0, 0.01) for c in cands):
             return False
     for mo in re.finditer(r"([-−]?[\d.]+)\s?%", sentence):
         try:
             p = float(mo.group(1).replace("−", "-"))
         except ValueError:
             continue
-        if not any(abs(p - a) <= 0.2 for a in pct):
+        if not _num_ok(p, pct, 0.2, 0.01):
+            return False
+    for mo in re.finditer(r"([-−]?[\d,.]+)\s?(bps|basis points)", sentence, re.I):
+        try:
+            b = float(mo.group(1).replace(",", "").replace("−", "-"))
+        except ValueError:
+            continue
+        if not _num_ok(abs(b), bps, 1.0, 0.02):
             return False
     return True
 
@@ -251,7 +362,7 @@ def redact(analysis, sec, price, metrics):
 
     宁可少说一句，也不能让编造的数字出现在交付物里。
     """
-    money, pct, unit_scale = _bounds(sec, price, metrics)
+    money, pct, bps, unit_scale = _bounds(sec, price, metrics)
     removed = [0]
 
     def fix(text: str) -> str:
@@ -259,7 +370,7 @@ def redact(analysis, sec, price, metrics):
             return text
         keep = []
         for s in re.split(r"(?<=[.!?])\s+", text):
-            if _sentence_supported(s, money, pct, unit_scale):
+            if _sentence_supported(s, money, pct, bps, unit_scale):
                 keep.append(s)
             else:
                 removed[0] += 1
@@ -341,27 +452,66 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
             data_nums |= {f"{scalar:.1f}", f"{scalar:.2f}"}
     if price.change_30d is not None:
         data_nums |= {f"{price.change_30d * 100:.1f}"}
+    # 派生值也要算进"允许出现"的集合，否则模型正确引用 yoy/bps 反而被误报
+    derived = _derived_block(sec, price)
+    for item in derived["yoy_changes"]:
+        data_nums |= {f"{abs(item['delta_usd']) / 1e9:.1f}", f"{abs(item['delta_usd']) / 1e9:.2f}"}
+        data_nums |= {f"{abs(item['delta_pct']) * 100:.1f}", f"{abs(item['delta_pct']) * 100:.2f}"}
+    for item in derived["margin_changes_bps"]:
+        data_nums |= {f"{abs(item['change_bps']):.0f}", f"{abs(item['change_bps']):.1f}"}
     for s in re.findall(r"\b\d+\.\d{1,2}\b", re.sub(r"(?<=\d),(?=\d{3})", "", str(analysis))):
         if s not in data_nums:
             warnings.append(f"V5 number {s} in narrative not found in data block (manual check)")
 
-    # V6 货币与百分比数字必须落在数据块范围内（抓"编造价格目标"）
-    allowed_money, allowed_pct, unit_scale = _bounds(sec, price, metrics)
+    # V6 金额 / 百分比 / 基点必须落在"原件值 ∪ 可重算派生值"范围内（抓编造数字）
+    allowed_money, allowed_pct, allowed_bps, unit_scale = _bounds(sec, price, metrics)
 
     for mo in re.finditer(r"\$\s?([\d,]+(?:\.\d+)?)\s?([TBM])?", text):
         base = float(mo.group(1).replace(",", ""))
         suffix = mo.group(2)
         candidates = [base * unit_scale[suffix]] if suffix else [base * s for s in (1.0, 1e3, 1e6, 1e9, 1e12)]
-        if not any(any(abs(c - a) <= max(abs(a) * 0.01, 1.0) for a in allowed_money) for c in candidates):
-            errors.append(f"V6 unsupported dollar figure {mo.group(0)!r} — not in the data block")
+        if not any(_num_ok(c, allowed_money, 1.0, 0.01) for c in candidates):
+            errors.append(f"V6 unsupported dollar figure {mo.group(0)!r} — not derivable from the data")
 
     for mo in re.finditer(r"([-−]?[\d.]+)\s?%", text):
         try:
             p = float(mo.group(1).replace("−", "-"))
         except ValueError:
             continue
-        if not any(abs(p - a) <= 0.2 for a in allowed_pct):
-            errors.append(f"V6 unsupported percentage {mo.group(0)!r} — not in the data block")
+        if not _num_ok(p, allowed_pct, 0.2, 0.01):
+            errors.append(f"V6 unsupported percentage {mo.group(0)!r} — not derivable from the data")
+
+    for mo in re.finditer(r"([-−]?[\d,.]+)\s?(bps|basis points)", text, re.I):
+        try:
+            b = float(mo.group(1).replace(",", "").replace("−", "-"))
+        except ValueError:
+            continue
+        if not _num_ok(abs(b), allowed_bps, 1.0, 0.02):
+            errors.append(f"V6 unsupported figure {mo.group(0)!r} — not derivable from the data")
+
+    # V8 方向一致性：说"扩大/改善"但实际是下降（或反之）。数值校验抓不到这类错误。
+    UP = ("expan", "improv", "rose", "rise", "widen", "higher", "gain")
+    DOWN = ("contract", "declin", "fell", "fall", "narrow", "lower", "compress", "shrink")
+    NAMES = {"gross_margin": "gross margin", "operating_margin": "operating margin",
+             "net_margin": "net margin", "fcf_margin": "free cash flow margin",
+             "capex_intensity": "capex intensity"}
+    for item in derived["margin_changes_bps"]:
+        label = NAMES.get(item["field"])
+        if not label:
+            continue
+        bps_change = item["change_bps"]
+        if abs(bps_change) < 50:      # 变动太小，措辞上说"稳定"也合理
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            s = sentence.lower()
+            if label not in s:
+                continue
+            said_up = any(w in s for w in UP)
+            said_down = any(w in s for w in DOWN)
+            if said_up and not said_down and bps_change < 0:
+                warnings.append(f"V8 {label} actually FELL {abs(bps_change):.0f} bps but the text says it improved")
+            if said_down and not said_up and bps_change > 0:
+                warnings.append(f"V8 {label} actually ROSE {abs(bps_change):.0f} bps but the text says it declined")
 
     return {"ok": not errors, "errors": errors, "warnings": warnings[:12]}
 

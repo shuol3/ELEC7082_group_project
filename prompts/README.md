@@ -5,7 +5,7 @@
 | 文件 | 阶段 | 送到哪里 | 版本（哈希） | 改它会影响什么 |
 |---|---|---|---|---|
 | `10_tool_agent.md` | 阶段 A 取数 | `agents.gather()` 的 system message | `3afe075e` | 模型是否愿意调工具、调几个、失败后怎么办 |
-| `20_analyst_system.md` | 阶段 D 分析 | `agents.analyze()` 的 system message | `af02d650` | 文风、引用规则、防幻觉红线、段落结构 |
+| `20_analyst_system.md` | 阶段 D 分析 | `agents.analyze()` 的 system message | `4877c04c` | 文风、引用规则、防幻觉红线、段落结构 |
 | `30_output_schema.md` | 阶段 D 分析 | 同一次调用的 user message 末尾 | 见下 | 输出字段结构；改了会影响报告渲染 |
 | `40_repair.md` | 阶段 E 自愈 | 核验失败后的重写指令 | 见下 | 模型纠错时的行为 |
 

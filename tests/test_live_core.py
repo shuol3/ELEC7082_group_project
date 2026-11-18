@@ -18,7 +18,9 @@ def _ev(eid, value, period="FY2026", unit="USD"):
 def fake_sec():
     fields = {"revenue": 478834e6, "gross_profit": 233602e6, "operating_income": 158063e6,
               "net_income": 132182e6, "operating_cash_flow": 145097e6, "capex": 9041e6}
-    prev = {"revenue": 416161e6}
+    # 上一年也要给全，否则算不出同比与 bps（真实数据里每年都有）
+    prev = {"revenue": 416161e6, "gross_profit": 195200e6, "operating_income": 133050e6,
+            "net_income": 112010e6, "operating_cash_flow": 111480e6, "capex": 12710e6}
     cur = {"period": "FY2026", "period_end": "2026-09-26", "filed": "2026-11-03", **fields}
     old = {"period": "FY2025", "period_end": "2025-09-27", "filed": "2025-10-31", **prev}
     for slot in (cur, old):
@@ -28,7 +30,8 @@ def fake_sec():
                 eid = f"AAPL-SEC-{slot['period']}-{k.upper()}"
                 slot[f"{k}__eid"] = eid
     ev = [_ev(f"AAPL-SEC-FY2026-{k.upper()}", v) for k, v in fields.items()]
-    ev += [_ev("AAPL-SEC-FY2025-REVENUE", prev["revenue"]), _ev("AAPL-SEC-SHARES", 14.53e9, "2026-10-30")]
+    ev += [_ev(f"AAPL-SEC-FY2025-{k.upper()}", v, "FY2025") for k, v in prev.items()]
+    ev += [_ev("AAPL-SEC-SHARES", 14.53e9, "2026-10-30")]
     return SecResult(cik="0000320193", name="Apple Inc.", periods=[cur, old], evidence=ev,
                      shares_outstanding=14.53e9, shares_evidence_id="AAPL-SEC-SHARES")
 
@@ -83,3 +86,25 @@ def test_real_figures_pass():
             "close $344.17 [AAPL-YF-20261105-CLOSE].")
     v = validate_live(sec, price, metrics, {"summary": "x"}, text)
     assert v["ok"] is True, v["errors"]
+
+
+def test_derived_figures_are_allowed():
+    """模型自己算出来的派生数字应当放行——这是 <10 页报告的实质内容来源。"""
+    sec, price = fake_sec(), fake_price()
+    metrics = compute_metrics(sec, price)
+    text = ("not investment advice. Revenue rose by $62.7 billion year over year "
+            "[AAPL-SEC-FY2026-REVENUE]. Operating income grew 18.8% "
+            "[AAPL-SEC-FY2026-OPERATING_INCOME].")
+    v = validate_live(sec, price, metrics, {"summary": "x"}, text)
+    assert v["ok"] is True, v["errors"]
+
+
+def test_wrong_bps_is_blocked():
+    """bps 必须能被重算——毛利率实际只动了约 189 bps，写 500 就是编的。"""
+    sec, price = fake_sec(), fake_price()
+    metrics = compute_metrics(sec, price)
+    text = ("not investment advice. Gross margin expanded 500 bps "
+            "[AAPL-SEC-FY2026-GROSS_PROFIT].")
+    v = validate_live(sec, price, metrics, {"summary": "x"}, text)
+    assert v["ok"] is False
+    assert any("bps" in e.lower() or "basis" in e.lower() for e in v["errors"])
