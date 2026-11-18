@@ -1,4 +1,4 @@
-"""Live 层离线单测：不联网，只验证指标计算与核验逻辑。"""
+"""Offline unit tests for the live layer: no network, only maths and validation."""
 
 import sys
 from decimal import Decimal
@@ -18,7 +18,7 @@ def _ev(eid, value, period="FY2026", unit="USD"):
 def fake_sec():
     fields = {"revenue": 478834e6, "gross_profit": 233602e6, "operating_income": 158063e6,
               "net_income": 132182e6, "operating_cash_flow": 145097e6, "capex": 9041e6}
-    # 上一年也要给全，否则算不出同比与 bps（真实数据里每年都有）
+    # prior year needs every line item too, or yoy and bps cannot be computed
     prev = {"revenue": 416161e6, "gross_profit": 195200e6, "operating_income": 133050e6,
             "net_income": 112010e6, "operating_cash_flow": 111480e6, "capex": 12710e6}
     cur = {"period": "FY2026", "period_end": "2026-09-26", "filed": "2026-11-03", **fields}
@@ -70,7 +70,7 @@ def test_tampered_metric_is_blocked():
 
 
 def test_fabricated_price_target_is_blocked():
-    """模型最容易犯的错：编一个目标价。V6 必须拦住。"""
+    """What models do most often: invent a price target. V6 must block it."""
     sec, price = fake_sec(), fake_price()
     metrics = compute_metrics(sec, price)
     v = validate_live(sec, price, metrics, {"summary": "x"},
@@ -89,7 +89,7 @@ def test_real_figures_pass():
 
 
 def test_derived_figures_are_allowed():
-    """模型自己算出来的派生数字应当放行——这是 <10 页报告的实质内容来源。"""
+    """Derived figures the model computes itself must pass - they are the substance of the note."""
     sec, price = fake_sec(), fake_price()
     metrics = compute_metrics(sec, price)
     text = ("not investment advice. Revenue rose by $62.7 billion year over year "
@@ -100,7 +100,7 @@ def test_derived_figures_are_allowed():
 
 
 def test_wrong_bps_is_blocked():
-    """bps 必须能被重算——毛利率实际只动了约 189 bps，写 500 就是编的。"""
+    """bps must be recomputable: gross margin moved ~189 bps, so 500 is fabricated."""
     sec, price = fake_sec(), fake_price()
     metrics = compute_metrics(sec, price)
     text = ("not investment advice. Gross margin expanded 500 bps "

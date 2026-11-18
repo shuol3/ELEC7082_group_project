@@ -1,8 +1,8 @@
-"""一次性探测：key 是否有效、模型是否支持 tool calling 与 JSON mode。
+"""One-shot probe: is the key valid, does the model support tool calling and JSON mode.
 
-用法：
+Usage:
     python check_api.py
-依赖环境变量（或项目根目录 .env）：
+Reads environment variables (or .env in the project root):
     LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
 """
 
@@ -35,7 +35,7 @@ def main() -> int:
 
     ok = True
 
-    # 1) 基础连通性
+    # 1) basic connectivity
     try:
         msg = llm.chat(cfg, [{"role": "user", "content": "Reply with exactly: OK"}])
         print(f"[OK]   chat        -> {msg.get('content', '')[:40]!r}")
@@ -53,8 +53,8 @@ def main() -> int:
             print(f"[OK]   tool_calls  -> {name}({args})")
         else:
             ok = False
-            print(f"[WARN] tool_calls  -> 模型没有调用工具，内容: {str(msg.get('content'))[:80]!r}")
-            print("       影响：阶段 A 会退回代码直接取数（仍可跑通，但演示时讲不出 function calling）")
+            print(f"[WARN] tool_calls  -> the model did not call a tool, content: {str(msg.get('content'))[:80]!r}")
+            print("       effect: stage A falls back to code-side prefetch (still runs, but no function calling to show)")
     except llm.LLMError as exc:
         ok = False
         print(f"[WARN] tool_calls  -> {exc}")
@@ -67,9 +67,9 @@ def main() -> int:
         print(f"[OK]   json_mode   -> {json.dumps(parsed)[:60]}")
     except llm.LLMError as exc:
         print(f"[WARN] json_mode   -> {exc}")
-        print("       影响：pipeline 会自动去掉 response_format 重试，靠 prompt 约束 JSON")
+        print("       effect: the pipeline retries without response_format and relies on the prompt for JSON")
 
-    print("\n结论：", "可以直接跑 live pipeline" if ok else "可跑，但 tool calling 不可用（演示时需说明）")
+    print("\nVerdict:", "ready to run the live pipeline" if ok else "runs, but tool calling is unavailable (say so in the demo)")
     return 0 if ok else 0
 
 

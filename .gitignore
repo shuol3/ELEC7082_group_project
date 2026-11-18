@@ -1,9 +1,9 @@
 # ---------------------------------------------------------------------------
-# 凭据
+# Credentials
 # ---------------------------------------------------------------------------
-# 注意：`.env` 在本项目里是**故意纳入版本控制**的（见 README「关于 API key」）。
-# 该 key 所属账号只有免费额度、没有余额，团队成员共用即可。
-# 其余凭据一律不提交：
+# NOTE: `.env` is committed to this repository on purpose (see README, "About the
+# shared API key"). It holds a free-tier key with no balance on the account.
+# Everything else stays out:
 .env.*
 !.env.example
 *.key
@@ -24,13 +24,13 @@ dist/
 *.egg-info/
 .eggs/
 
-# 虚拟环境（队友各自建，不进仓库）
+# Virtual environments (each teammate builds their own)
 .venv/
 venv/
 env/
 ENV/
 
-# 测试与类型检查缓存
+# Test and type-check caches
 .pytest_cache/
 .pytest_cache*/
 pytest-cache-files-*/
@@ -41,23 +41,23 @@ pytest-cache-files-*/
 htmlcov/
 
 # ---------------------------------------------------------------------------
-# 运行产物 —— 报告是每次跑出来的，不进仓库
-#   想看样例请用 examples/（那里是特意提交的）
+# Runtime artefacts - reports are generated, never committed
+#   For a sample, use examples/ (those are committed deliberately)
 # ---------------------------------------------------------------------------
 outputs/
 *.log
 
-# 数据源磁盘缓存（SEC/Yahoo 拉下来的原始文件，几 MB）
+# On-disk cache of the data layer (SEC filings can be several MB per company)
 cache/
 
 # ---------------------------------------------------------------------------
-# Jupyter（以后做图可能会用到）
+# Jupyter
 # ---------------------------------------------------------------------------
 .ipynb_checkpoints/
 *.ipynb_checkpoints
 
 # ---------------------------------------------------------------------------
-# 操作系统与编辑器
+# OS and editors
 # ---------------------------------------------------------------------------
 .DS_Store
 Thumbs.db
@@ -68,7 +68,7 @@ desktop.ini
 *~
 
 # ---------------------------------------------------------------------------
-# 本地工作区痕迹
+# Local workspace traces
 # ---------------------------------------------------------------------------
 .acl-recovery/
 _work/

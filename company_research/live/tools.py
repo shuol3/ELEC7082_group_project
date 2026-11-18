@@ -1,7 +1,7 @@
-"""工具层：暴露给 LLM 的函数。
+"""Tool layer: the functions exposed to the LLM.
 
-LLM 只返回工具名 + 参数，执行与异常处理在这里 —— 对应 L6「LLM 只点名，你的代码来跑」。
-所有工具返回统一信封，永不向 LLM 抛异常：
+The LLM only names a tool and its arguments; execution and error handling live here.
+Every tool returns the same envelope and never raises at the LLM:
     {"ok": bool, "data": ..., "evidence": [...], "error": {"code","message"} | None}
 """
 
@@ -19,10 +19,10 @@ SPECS = [
         "type": "function",
         "function": {
             "name": "get_price",
-            "description": "获取截至 as_of 的最近一个收盘价、成交量、52 周高低与 30 日涨跌幅。",
+            "description": "Latest close, volume, 52-week high/low and 30-day change as of as_of.",
             "parameters": {
                 "type": "object",
-                "properties": {"ticker": {"type": "string", "description": "股票代码，如 AAPL"}},
+                "properties": {"ticker": {"type": "string", "description": "ticker symbol, e.g. AAPL"}},
                 "required": ["ticker"],
             },
         },
@@ -31,12 +31,12 @@ SPECS = [
         "type": "function",
         "function": {
             "name": "get_financials",
-            "description": "获取最近若干财年的年度财务数据（收入、毛利、营业利润、净利润、经营现金流、资本开支），均来自 SEC 10-K。",
+            "description": "Annual figures for the last N fiscal years (revenue, gross profit, operating income, net income, operating cash flow, capex), all from SEC 10-K filings.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "ticker": {"type": "string"},
-                    "years": {"type": "integer", "description": "回溯年度数，2-4，默认 3"},
+                    "years": {"type": "integer", "description": "how many years back, 2-4, default 3"},
                 },
                 "required": ["ticker"],
             },
@@ -46,11 +46,11 @@ SPECS = [
         "type": "function",
         "function": {
             "name": "calculate_ratio",
-            "description": "安全计算一个比率，自动处理除零。用于 P/E、利润率等。",
+            "description": "Safely compute a ratio, handling division by zero. Used for P/E, margins and the like.",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string", "description": "比率名称，如 pe / gross_margin"},
+                    "name": {"type": "string", "description": "ratio name, e.g. pe / gross_margin"},
                     "numerator": {"type": "number"},
                     "denominator": {"type": "number"},
                 },
@@ -63,7 +63,7 @@ SPECS = [
 
 @dataclass
 class Toolbox:
-    """一次运行一个实例，内部缓存结果，避免重复联网。"""
+    """One instance per run; caches results so each endpoint is hit once."""
 
     as_of: str
     log: list[dict] = field(default_factory=list)
@@ -73,7 +73,7 @@ class Toolbox:
     def _record(self, name: str, args: dict, ok: bool, note: str) -> None:
         self.log.append({"tool": name, "args": args, "ok": ok, "note": note})
 
-    # -- 各工具实现 -------------------------------------------------------
+    # -- tool implementations ---------------------------------------------
     def _get_price(self, ticker: str) -> dict:
         if self._price is None:
             self._price = sources.fetch_price(ticker, self.as_of)
@@ -110,7 +110,7 @@ class Toolbox:
             return {"name": name, "value": None, "status": "divide_by_zero"}
         return {"name": name, "value": float(n / d), "status": "available"}
 
-    # -- 统一入口 ---------------------------------------------------------
+    # -- single entry point ------------------------------------------------
     def call(self, name: str, args: dict) -> dict:
         try:
             if name == "get_price":
@@ -141,7 +141,7 @@ class Toolbox:
             ids += [e.evidence_id for e in self._sec.evidence]
         return ids
 
-    # -- 供上层使用 -------------------------------------------------------
+    # -- consumed by the caller --------------------------------------------
     def all_evidence(self):
         ev = []
         if self._price:
@@ -151,7 +151,7 @@ class Toolbox:
         return ev
 
     def fused(self) -> dict:
-        """把已取到的数据合成一份，喂给第二阶段的结构化输出。"""
+        """Fuse everything fetched so far into the payload for the structured stage."""
         out: dict = {"as_of": self.as_of}
         if self._price:
             p = self._price

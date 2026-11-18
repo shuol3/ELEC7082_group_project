@@ -1,2 +1,2 @@
 requests>=2.31
-pypdf>=4.0        # 只用于核对 PDF 页数（≤10 页的硬性断言）
+pypdf>=4.0        # only used to verify the page count (the <=10-page assertion)

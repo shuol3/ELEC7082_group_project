@@ -1,21 +1,23 @@
-# Prompt 实录 —— 一次真实运行里，模型到底收到了什么
+# Prompt transcript - what a model actually receives
 
-> 自动生成，数据来自 NVDA / as_of 2026-11-17 的真实 SEC + Yahoo 抓取。
-> 命令：`python -m company_research --ticker NVDA --as-of 2026-11-17`
+> Generated automatically from a real NVDA / as_of 2026-11-17 run (live SEC + Yahoo data).
+> Command: `python -m company_research --ticker NVDA --as-of 2026-11-17`
 >
-> **先分清两件事**：
-> - **用户 → agent**：只有命令行参数（`--ticker NVDA --as-of 2026-11-17`）。这不是 prompt。
-> - **agent → 模型**：下面这三段。交付物要的是这一段。
+> **Two different things, often confused:**
+> - **user -> agent**: only CLI arguments (`--ticker NVDA --as-of 2026-11-17`). Not a prompt.
+> - **agent -> model**: the three messages below. This is the deliverable.
 >
-> 一次运行共 **2–3 次**模型调用：① 取数（带 tools）→ ② 分析（JSON mode）→ ③ 仅在核验失败时重写。
+> One run makes **2-3** model calls: (1) gather with tools, (2) analyse in JSON mode,
+> (3) rewrite, only if validation fails.
 
 ---
 
-## 调用 ① 取数：`agents.gather()`
+## Call 1 - gather: `agents.gather()`
 
-模型拿到工具清单，自己决定调用哪个。**这一次的产物不是文字，是 tool_calls。**
+The model is given the tool specs and decides what to call. **The output of this call is not
+prose; it is `tool_calls`.**
 
-### tools（随请求一起发送的函数规格）
+### tools (function specs sent with the request)
 
 ```json
 [
@@ -23,13 +25,13 @@
     "type": "function",
     "function": {
       "name": "get_price",
-      "description": "获取截至 as_of 的最近一个收盘价、成交量、52 周高低与 30 日涨跌幅。",
+      "description": "Latest close, volume, 52-week high/low and 30-day change as of as_of.",
       "parameters": {
         "type": "object",
         "properties": {
           "ticker": {
             "type": "string",
-            "description": "股票代码，如 AAPL"
+            "description": "ticker symbol, e.g. AAPL"
           }
         },
         "required": [
@@ -42,7 +44,7 @@
     "type": "function",
     "function": {
       "name": "get_financials",
-      "description": "获取最近若干财年的年度财务数据（收入、毛利、营业利润、净利润、经营现金流、资本开支），均来自 SEC 10-K。",
+      "description": "Annual figures for the last N fiscal years (revenue, gross profit, operating income, net income, operating cash flow, capex), all from SEC 10-K filings.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -51,7 +53,7 @@
           },
           "years": {
             "type": "integer",
-            "description": "回溯年度数，2-4，默认 3"
+            "description": "how many years back, 2-4, default 3"
           }
         },
         "required": [
@@ -64,13 +66,13 @@
     "type": "function",
     "function": {
       "name": "calculate_ratio",
-      "description": "安全计算一个比率，自动处理除零。用于 P/E、利润率等。",
+      "description": "Safely compute a ratio, handling division by zero. Used for P/E, margins and the like.",
       "parameters": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "description": "比率名称，如 pe / gross_margin"
+            "description": "ratio name, e.g. pe / gross_margin"
           },
           "numerator": {
             "type": "number"
@@ -90,7 +92,7 @@
 ]
 ```
 
-### `system` ← `prompts/10_tool_agent.md`（3afe075e）
+### `system` <- `prompts/10_tool_agent.md` (3afe075e)
 
 ```text
 You are the data-gathering stage of an equity research agent.
@@ -112,7 +114,7 @@ RULES
 Ticker: NVDA. As-of date: 2026-11-17. Collect the data now.
 ```
 
-模型应答形如：
+A typical reply:
 
 ```json
 {"role": "assistant", "tool_calls": [
@@ -121,15 +123,16 @@ Ticker: NVDA. As-of date: 2026-11-17. Collect the data now.
 ]}
 ```
 
-工具执行结果以 `role=tool` 回灌，循环最多 4 轮。
+Tool results are fed back as `role=tool` messages, up to four rounds.
 
 ---
 
-## 调用 ② 分析：`agents.analyze()`
+## Call 2 - analyse: `agents.analyze()`
 
-这一次要求严格 JSON。**DATA 块里的每个数字都带证据 ID**，模型只能引用这些 ID。
+This call demands strict JSON. **Every number in the DATA block carries an evidence ID**, and the
+model may only cite those IDs.
 
-### `system` ← `prompts/20_analyst_system.md`（4877c04c）
+### `system` <- `prompts/20_analyst_system.md` (4877c04c)
 
 ```text
 You are a senior equity research analyst with 15 years of experience at a top-tier investment bank.
@@ -194,10 +197,10 @@ Do not substitute general knowledge. An empty section that declares its gap scor
 plausible-sounding invention.
 ```
 
-### `user`（DATA 块 + 输出 schema，共 14088 字符）
+### `user` (DATA block + output schema, 14088 characters)
 
 ```text
-DATA BLOCK (authoritative — every number you may use is here):
+DATA BLOCK (authoritative - every number you may use is here):
 {
   "as_of": "2026-11-17",
   "market": {
@@ -704,23 +707,25 @@ Return JSON with exactly these keys:
 
 ```
 
-> `derived` 段是代码预先算好的同比与 bps 变动——模型直接引用，不必手算。
+> The `derived` section is precomputed by code (year-over-year deltas and bps moves), so the model
+> can quote exact figures instead of doing arithmetic by hand.
 
 ---
 
-## 调用 ③ 重写：仅在核验失败时发生
+## Call 3 - rewrite: only when validation fails
 
-把错误清单原样回灌，要求只修错误处、不引入新数字。
+The error list is fed back verbatim; the model must fix only the listed problems and introduce no
+new numbers.
 
-### `system`（同上，`20_analyst_system.md`）
+### `system` (same as above, `20_analyst_system.md`)
 
-### `assistant`：上一版被拒绝的 JSON
+### `assistant`: the rejected JSON
 
-### `user` ← `prompts/40_repair.md`（a123c36d）
+### `user` <- `prompts/40_repair.md` (a123c36d)
 
 ```text
 The validator REJECTED that answer with these errors:
-V6 unsupported dollar figure '$400' — not derivable from the data
+V6 unsupported dollar figure '$400' - not derivable from the data
 V1 report cites unknown evidence [FAKE-ID]
 
 Rewrite the full JSON. Fix every listed error. Remove or rephrase any figure that is not derivable
@@ -729,13 +734,14 @@ from the DATA block. Do not introduce new numbers. Keep the parts that passed un
 
 ---
 
-## 小结
+## Summary
 
-| 调用 | system | user | 关键机制 |
+| Call | system | user | Mechanism |
 |---|---|---|---|
-| ① | `10_tool_agent.md` | 一行任务描述 | function calling |
-| ② | `20_analyst_system.md` | DATA 块 + `30_output_schema.md` | JSON mode + 证据 ID |
-| ③ | `20_analyst_system.md` | `40_repair.md` + 错误清单 | reject & re-prompt |
+| 1 | `10_tool_agent.md` | one-line task | function calling |
+| 2 | `20_analyst_system.md` | DATA block + `30_output_schema.md` | JSON mode + evidence IDs |
+| 3 | `20_analyst_system.md` | `40_repair.md` + error list | reject and re-prompt |
 
-**没有任何一个 prompt 是用户手写的**——它们都是代码按固定模板组装、自动注入数据和错误清单的。
-这正是讲义要求"设计能产出结构化、可复现结果的 prompt"的落点。
+**None of these prompts is typed by a human.** They are assembled by code from fixed templates,
+with data and error lists injected. That is what "design prompts that produce structured,
+reproducible output" means in practice.

@@ -1,11 +1,11 @@
-"""命令行入口。
+"""Command-line entry point.
 
     python -m company_research --ticker NVDA --as-of 2026-11-17
     python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
-    python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm   # 断网兜底
+    python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm   # offline fallback
 
-只有一条流水线：SEC EDGAR 取年报、Yahoo 取行情、LLM 做结构化分析、代码做核验。
-`--mock-llm` 只把叙述换成本地模板，数据与核验完全不变。
+One pipeline: SEC EDGAR for filings, Yahoo for prices, the LLM for structured analysis, code for validation.
+`--mock-llm` swaps only the narrative for a local template; data and validation are untouched.
 """
 
 import argparse
@@ -18,13 +18,13 @@ def main():
     root = Path(__file__).resolve().parents[1]
     ap = argparse.ArgumentParser(
         description="ELEC7082 LLM research agent — real SEC/Yahoo data + validated LLM analysis")
-    ap.add_argument("--ticker", required=True, help="美股代码，如 NVDA")
-    ap.add_argument("--as-of", required=True, dest="as_of", help="数据截止日 YYYY-MM-DD")
-    ap.add_argument("--output-dir", default=None, help="默认 outputs/<run_id>/")
+    ap.add_argument("--ticker", required=True, help="US ticker, e.g. NVDA")
+    ap.add_argument("--as-of", required=True, dest="as_of", help="data cut-off date, YYYY-MM-DD")
+    ap.add_argument("--output-dir", default=None, help="defaults to outputs/<run_id>/")
     ap.add_argument("--mock-llm", action="store_true",
-                    help="跳过 LLM，用确定性模板叙述（数据仍真实）")
+                    help="skip the LLM and use the deterministic template (data stays real)")
     ap.add_argument("--pdf", action="store_true",
-                    help="同时导出 A4 PDF 并断言 ≤10 页（需要 Chrome/Edge）")
+                    help="also render the A4 PDF and assert the 10-page cap (needs Chrome/Edge)")
     args = ap.parse_args()
 
     llm.load_dotenv(root / ".env")
@@ -33,8 +33,8 @@ def main():
                             mock=args.mock_llm, make_pdf=args.pdf)
     except (sources.SourceError, RuntimeError, llm.LLMError) as exc:
         print(f"[ERROR] {args.ticker}: {exc}")
-        print("排查顺序：1) python check_api.py 确认 key 与模型；"
-              "2) 换一家公司确认是否数据源问题；3) 看报错码 NO_DATA/STALE/UPSTREAM。")
+        print("Triage: 1) python check_api.py to confirm key and model;"
+              "2) try another ticker to isolate the data source; 3) read the code: NO_DATA/STALE/UPSTREAM.")
         raise SystemExit(2)
 
     v = result.validation

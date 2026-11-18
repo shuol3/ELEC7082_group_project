@@ -1,9 +1,9 @@
-"""批量跑多家公司，打印汇总表。
+"""Run several companies and print a summary table.
 
     python run_batch.py --tickers AAPL,MSFT,NVDA --as-of 2026-11-05
     python run_batch.py --tickers AAPL,MSFT --as-of 2026-11-05 --mock-llm
 
-这是"多公司"里程碑的起点：名单到手后只需要换 --tickers。
+This is the starting point for the multi-company milestone: change --tickers and go.
 """
 
 import argparse
@@ -15,11 +15,11 @@ from company_research.live import agents, llm, sources
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run the research agent over several tickers")
-    ap.add_argument("--tickers", required=True, help="逗号分隔，如 AAPL,MSFT")
-    ap.add_argument("--as-of", required=True, dest="as_of", help="数据截止日 YYYY-MM-DD")
-    ap.add_argument("--out-dir", default="outputs", help="输出根目录")
-    ap.add_argument("--mock-llm", action="store_true", help="用确定性模板代替 LLM 叙述")
-    ap.add_argument("--pdf", action="store_true", help="同时导出 A4 PDF 并核对 10 页上限")
+    ap.add_argument("--tickers", required=True, help="comma separated, e.g. AAPL,MSFT")
+    ap.add_argument("--as-of", required=True, dest="as_of", help="data cut-off date, YYYY-MM-DD")
+    ap.add_argument("--out-dir", default="outputs", help="output root directory")
+    ap.add_argument("--mock-llm", action="store_true", help="use the deterministic template instead of the LLM")
+    ap.add_argument("--pdf", action="store_true", help="also render A4 PDFs and check the 10-page cap")
     args = ap.parse_args()
 
     llm.load_dotenv(".env")
@@ -58,7 +58,7 @@ def main() -> int:
 
     ok = sum(1 for r in rows if r["status"] == "PASS")
     print(f"\n{ok}/{len(rows)} passed in {round(time.time() - t_all, 1)}s")
-    print("说明：REPAIR = 退回重写轮次；REDACT = 被删掉的不可核实句数（都属于正常自愈）")
+    print("Note: REPAIR = rewrite rounds; REDACT = sentences dropped as unverifiable (both are normal self-healing)")
     return 0 if ok == len(rows) else 1
 
 

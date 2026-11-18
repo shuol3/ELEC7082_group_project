@@ -1,6 +1,6 @@
-"""LLM 客户端：只依赖 requests，走 OpenAI 兼容的 /chat/completions。
+"""LLM client: requests only, speaking the OpenAI-compatible /chat/completions.
 
-这样同一份代码可切换（只改环境变量，不改代码）：
+Switching provider is an environment change, not a code change:
     Zhipu GLM      LLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4        LLM_MODEL=glm-4-flash
     Gemini         LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai  LLM_MODEL=gemini-2.5-flash
     OpenRouter     LLM_BASE_URL=https://openrouter.ai/api/v1                LLM_MODEL=deepseek/deepseek-chat-v3.1:free
@@ -35,13 +35,13 @@ class LLMConfig:
     timeout: int = 120
     max_tokens: int = 4096
     fallbacks: tuple[str, ...] = ()
-    served_model: str | None = None      # 本次运行真正应答的模型（可能降级）
+    served_model: str | None = None      # the model that actually answered (may be a fallback)
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
         key = os.environ.get("LLM_API_KEY", "").strip()
         if not key:
-            raise LLMError("AUTH", "缺少环境变量 LLM_API_KEY（在 .env 或 shell 里设置）")
+            raise LLMError("AUTH", "LLM_API_KEY is not set (put it in .env or export it)")
         fb = os.environ.get("LLM_FALLBACK_MODELS", "glm-4-flash-250414,glm-z1-flash")
         return cls(
             base_url=os.environ.get("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4").rstrip("/"),
@@ -55,7 +55,7 @@ class LLMConfig:
 
     @property
     def chain(self) -> tuple[str, ...]:
-        """主模型 + 降级模型，去重保序。"""
+        """Primary model plus fallbacks, deduplicated and order-preserving."""
         seen, out = set(), []
         for m in (self.model,) + tuple(self.fallbacks):
             if m and m not in seen:
@@ -73,7 +73,7 @@ class LLMConfig:
 
 
 def load_dotenv(path: str = ".env") -> None:
-    """极简 .env 读取，避免引入 python-dotenv。"""
+    """Minimal .env reader, so python-dotenv stays out of the dependency list."""
     p = os.path.join(os.getcwd(), path) if not os.path.isabs(path) else path
     if not os.path.exists(p):
         return
@@ -99,7 +99,7 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
         payload["response_format"] = response_format
     headers = {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"}
 
-    # 主模型 + 降级链：轮流失败才报错。免费模型常被限流（429），一条链能救整个演示。
+    # Primary + fallback chain; only fail when the whole chain fails. Free tiers rate limit hard.
     last = None
     for model in cfg.chain:
         payload["model"] = model
@@ -115,13 +115,13 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
                     choice = r.json()["choices"][0]
                     msg = choice["message"]
                 except (KeyError, IndexError, ValueError):
-                    last = LLMError("BAD_RESPONSE", f"响应结构异常: {r.text[:200]}")
+                    last = LLMError("BAD_RESPONSE", f"unexpected response shape: {r.text[:200]}")
                     break
-                # 推理模型的思考过程也占 token，输出容易被截断成非法 JSON。
-                # 截断就翻倍重试一次，别把半截 JSON 交给下游。
+                # Reasoning models spend budget on thinking and get truncated into invalid JSON.
+                # On truncation, double max_tokens and retry instead of passing half a JSON downstream.
                 if choice.get("finish_reason") == "length" and payload["max_tokens"] < 16384:
                     payload["max_tokens"] = min(payload["max_tokens"] * 2, 16384)
-                    last = LLMError("TRUNCATED", f"{model}: 输出被截断，已把 max_tokens 提到 {payload['max_tokens']}")
+                    last = LLMError("TRUNCATED", f"{model}: output truncated, raised max_tokens to {payload['max_tokens']}")
                     continue
                 cfg.served_model = model
                 return msg
@@ -129,27 +129,27 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
                 rate_limited = r.status_code == 429
                 last = LLMError("RATE_LIMIT" if rate_limited else "UPSTREAM",
                                 f"{model}: HTTP {r.status_code}: {r.text[:160]}")
-                # 免费模型的高峰 429 往往等几秒就恢复，退避太短会白白降级到弱模型
+                # A free-tier 429 often clears within seconds; too short a backoff silently downgrades the run
                 time.sleep(6.0 * (attempt + 1) if rate_limited else 1.5 * (attempt + 1))
                 continue
             if r.status_code in (401, 403):
                 raise LLMError("AUTH", f"HTTP {r.status_code}: {r.text[:200]}")
             if r.status_code == 404:
-                raise LLMError("BAD_MODEL", f"HTTP 404（模型名或路径不对）: {model}: {r.text[:160]}")
+                raise LLMError("BAD_MODEL", f"HTTP 404 (wrong model name or path): {model}: {r.text[:160]}")
             raise LLMError("BAD_REQUEST", f"HTTP {r.status_code}: {r.text[:300]}")
-        # 该模型重试耗尽 -> 换下一个
-    raise last or LLMError("UPSTREAM", "所有模型都失败了")
+        # retries exhausted for this model -> move to the next one
+    raise last or LLMError("UPSTREAM", "every model in the chain failed")
 
 
 def parse_json_content(content: str) -> dict:
-    """清洗模型输出后解析 JSON。
+    """Clean the model output, then parse JSON.
 
-    两种真实踩到的情况：
-    - glm-z1-flash 会把思考过程以 <think>...</think> 直接混在 content 里，必须先剥离；
-    - 有的模型仍会用 ```json 包裹。
+    Two cases actually observed:
+    - glm-z1-flash puts its reasoning in <think>...</think> inside content; strip it first.
+    - some models still wrap the JSON in a ```json fence.
     """
     if not content:
-        raise LLMError("BAD_RESPONSE", "模型返回空内容")
+        raise LLMError("BAD_RESPONSE", "the model returned empty content")
     text = content.strip()
     text = re.sub(r"(?is)<(think|reasoning)>.*?</\1>", "", text).strip()
     if text.startswith("```"):
@@ -166,4 +166,4 @@ def parse_json_content(content: str) -> dict:
                 return json.loads(text[start:end + 1])
             except json.JSONDecodeError:
                 pass
-        raise LLMError("BAD_RESPONSE", f"JSON 解析失败: {exc}; 原文前 300 字: {text[:300]}")
+        raise LLMError("BAD_RESPONSE", f"JSON parse failed: {exc}; first 300 chars: {text[:300]}")

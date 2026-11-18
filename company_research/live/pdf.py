@@ -1,9 +1,9 @@
 """Markdown -> A4 PDF。
 
-课程要求"每家公司一份 ≤10 页 A4 报告"，所以这里做三件事：
-1. 用 A4 纸张尺寸排版（CSS @page）
-2. 用本机 Chrome/Edge 无头模式打印成 PDF（不引入重量级依赖）
-3. 数页数，超过 10 页就报错，不允许悄悄超页
+The brief asks for one <=10-page A4 report per company, so this module does three things:
+1. lay the note out on A4 paper (CSS @page)
+2. print to PDF with the local Chrome/Edge in headless mode (no heavy dependency)
+3. count pages and fail loudly above 10 - never overflow silently
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ hr { border: none; border-top: 0.6pt solid #ccc; margin: 8pt 0; }
 
 
 def _inline(text: str) -> str:
-    """行内元素：粗体、行内代码、转义。"""
+    """Inline elements: bold, inline code, escaping."""
     text = html.escape(text, quote=False)
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
@@ -67,7 +67,7 @@ def _table(rows: list[str]) -> str:
         return [c.strip() for c in line.strip().strip("|").split("|")]
 
     header = cells(rows[0])
-    body = [cells(r) for r in rows[2:]]  # rows[1] 是 ---|--- 分隔线
+    body = [cells(r) for r in rows[2:]]  # rows[1] is the ---|--- separator
     out = ["<table><thead><tr>"]
     out += [f"<th>{_inline(c)}</th>" for c in header]
     out.append("</tr></thead><tbody>")
@@ -78,7 +78,7 @@ def _table(rows: list[str]) -> str:
 
 
 def markdown_to_html(md: str) -> str:
-    """只覆盖本项目报告里用到的 Markdown 子集，够用且可预测。"""
+    """Covers only the Markdown subset this report uses: enough, and predictable."""
     lines = md.splitlines()
     out: list[str] = []
     i = 0
@@ -157,7 +157,7 @@ def _find_browser() -> str:
         found = shutil.which(name)
         if found:
             return found
-    raise RuntimeError("找不到 Chrome/Edge，无法生成 PDF。请装 Chrome 或改用 --format markdown")
+    raise RuntimeError("No Chrome/Edge found, cannot render PDF. Install Chrome or drop --pdf.")
 
 
 def render_pdf(markdown_text: str, out_pdf: Path, title: str = "Equity Research Note") -> Path:
@@ -178,17 +178,17 @@ def render_pdf(markdown_text: str, out_pdf: Path, title: str = "Equity Research 
                           encoding="utf-8", errors="replace", timeout=120)
     if not out_pdf.exists():
         detail = (proc.stderr or proc.stdout or "").strip()
-        raise RuntimeError(f"PDF 生成失败: {detail[:400]}")
-    html_path.unlink(missing_ok=True)   # 中间产物不留在交付目录里
+        raise RuntimeError(f"PDF rendering failed: {detail[:400]}")
+    html_path.unlink(missing_ok=True)   # do not leave the intermediate HTML in the output dir
     return out_pdf
 
 
 def count_pages(pdf_path: Path) -> int | None:
-    """用 pypdf 数页数；没装就返回 None（不阻断流程）。"""
+    """Page count via pypdf; returns None when it is missing (never blocks the run)."""
     try:
         from pypdf import PdfReader
     except ImportError:
-        try:  # 允许项目内 vendor 目录
+        try:  # allow a project-local vendor directory
             sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "._vendor"))
             from pypdf import PdfReader
         except ImportError:

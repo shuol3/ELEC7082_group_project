@@ -1,8 +1,8 @@
-"""编排层：Data -> Analysis -> Writer，外加确定性核验。
+"""Orchestration: Data -> Analysis -> Writer, plus deterministic validation.
 
-阶段 A：LLM 通过工具调用自己取数（真实 function calling）
-阶段 B：把取到的数据 + 预计算指标 + 可用证据 ID 注入，要求严格 JSON 输出
-阶段 C：代码校验（引用存在性、指标可重算、免责声明），再渲染报告
+Stage A: the LLM fetches its own data through tool calls (real function calling)
+Stage B: inject the fetched data + precomputed metrics + usable evidence IDs and demand strict JSON
+Stage C: code-level validation (citations exist, metrics recompute, disclaimer present), then render
 """
 
 from __future__ import annotations
@@ -27,20 +27,20 @@ PROMPT_DIR = Path(__file__).resolve().parents[2] / "prompts"
 def _read_prompt(name: str) -> str:
     path = PROMPT_DIR / name
     if not path.exists():
-        raise FileNotFoundError(f"找不到提示词文件 {path}（应在仓库根的 prompts/ 目录）")
+        raise FileNotFoundError(f"prompt file not found: {path} (expected under <repo>/prompts/)")
     return path.read_text(encoding="utf-8")
 
 
 def _prompt_version(name: str) -> str:
-    """用内容哈希当版本号。改了 prompt，manifest 里的版本会跟着变，
-    报告里"我用了 v1 提示词"这句话才是可验证的。"""
+    """Content hash as the version. Edit a prompt and the manifest version changes,
+    so the sentence "this report used prompt v1" is actually verifiable."""
     path = PROMPT_DIR / name
     if not path.exists():
         return "missing"
     return hashlib.sha1(path.read_bytes()).hexdigest()[:8]
 
 
-# ------------------------------------------------------------------ 指标计算
+# ------------------------------------------------------------------ metrics
 
 
 def _d(x):
@@ -51,7 +51,7 @@ def _d(x):
 
 
 def _ratio(name, num, den, period, formula, eids, unit="ratio") -> Metric:
-    eids = tuple(x for x in eids if x)          # 缺失科目的 evidence id 是 None，必须剔除
+    eids = tuple(x for x in eids if x)          # a missing line item yields None; drop it
     n, dn = _d(num), _d(den)
     if n is None or dn is None or dn == 0:
         return Metric(name, None, unit, period, formula, eids, "missing")
@@ -91,11 +91,11 @@ def compute_metrics(sec, price) -> list[Metric]:
     return out
 
 
-# ------------------------------------------------------------------ 阶段 A
+# ------------------------------------------------------------------ stage A
 
 
 def gather(cfg, ticker: str, as_of: str, box: tools_mod.Toolbox) -> list[dict]:
-    """真实 function calling：让模型自己决定调哪个工具。"""
+    """Real function calling: the model decides which tool to call."""
     msgs = [
         {"role": "system", "content": _read_prompt("10_tool_agent.md")},
         {"role": "user", "content": f"Ticker: {ticker.upper()}. As-of date: {as_of}. Collect the data now."},
@@ -121,14 +121,14 @@ def gather(cfg, ticker: str, as_of: str, box: tools_mod.Toolbox) -> list[dict]:
     return trace
 
 
-# ------------------------------------------------------------------ 阶段 B
+# ------------------------------------------------------------------ stage B
 
 
 def _derived_block(sec, price) -> dict:
-    """把模型该算但常常算不出来的派生值，先由代码算好塞进 DATA。
+    """Derived values the model should compute but usually does not, computed here instead.
 
-    这不是替模型思考，而是把"可复现的算术"从模型手里拿走——
-    模型负责解释这些数字的含义，而不是决定它们是多少。
+    This is not thinking for the model; it takes reproducible arithmetic off its hands.
+    The model explains what the numbers mean, not what they are.
     """
     years = sec.periods
     margins = []
@@ -182,7 +182,7 @@ def _data_block(ticker, as_of, box, metrics) -> dict:
 
 
 def _clean_citations(obj):
-    """把模型常见的重复引用 [X]. [X] 折叠成 [X]，只做显示清洁，不改语义。"""
+    """Collapse the model's habitual duplicate [X]. [X] into [X]; cosmetic only."""
     if isinstance(obj, str):
         s = re.sub(r"\[([A-Z0-9\-]+)\]\s*\.?\s*\[\1\]", r"[\1]", obj)
         return re.sub(r"\[([A-Z0-9\-]+)\]\s+\[\1\]", r"[\1]", s)
@@ -213,13 +213,13 @@ def analyze(cfg, ticker, as_of, box, metrics, previous: dict | None = None,
     try:
         msg = llm.chat(cfg, msgs, response_format={"type": "json_object"})
     except llm.LLMError as exc:
-        if exc.code != "BAD_REQUEST":  # 部分供应商不认 response_format
+        if exc.code != "BAD_REQUEST":  # some providers reject response_format
             raise
         msg = llm.chat(cfg, msgs)
     return _clean_citations(llm.parse_json_content(msg.get("content", "")))
 
 
-# ------------------------------------------------------------------ 阶段 C
+# ------------------------------------------------------------------ stage C
 
 
 BRACKET_RE = re.compile(r"[\[<]([^\]>]+)[\]>]")
@@ -227,8 +227,8 @@ ID_RE = re.compile(r"[A-Z]{1,6}(?:-[A-Z0-9]+)+")
 
 
 def _cited_ids(text: str) -> list[str]:
-    """抽取所有引用 ID。必须支持 [ID1, ID2] 合并写法与 <ID> 尖括号写法，
-    否则模型换个括号就能绕过核验（实测 GLM 会写成 <NVDA-YF-...>）。"""
+    """Extract every cited ID. Must accept [ID1, ID2] and the <ID> form,
+    otherwise swapping brackets is enough to dodge validation (GLM does write <NVDA-YF-...>)."""
     out: list[str] = []
     for group in BRACKET_RE.findall(text):
         for token in group.split(","):
@@ -245,7 +245,7 @@ MARGIN_FIELDS = ("gross_profit", "operating_income", "net_income",
 
 
 def _margins(slot: dict) -> dict[str, float]:
-    """某个财年的各项比率（分母都是营收）。"""
+    """Every ratio for one fiscal year (revenue is always the denominator)."""
     r = slot.get("revenue")
     if not isinstance(r, (int, float)) or not r:
         return {}
@@ -254,15 +254,15 @@ def _margins(slot: dict) -> dict[str, float]:
 
 
 def _bounds(sec, price, metrics):
-    """允许出现的 金额 / 百分比 / 基点 三个集合。
+    """The three whitelists: money, percentages, basis points.
 
-    放行三类数字：
-      1) 报表原始值（各科目各年度）
-      2) 由原始值算出的派生值——同科目跨期的差额与增速、同年度的各项比率、比率的基点变动
-      3) 代码预计算好的指标
-    不放行：预测值。预测属于 assumption，不能当事实写进正文。
+    Three kinds of number are allowed:
+      1) reported values (each line item, each year)
+      2) derived values: year-over-year deltas and growth, same-year ratios, ratio moves in bps
+      3) the metrics this code precomputed
+    Forecasts are NOT allowed: a forecast is an assumption, not a fact.
 
-    早期版本只放行第 3 类，导致模型无法做任何算术（"营收增加 62.7 亿"都会被删）。
+    An earlier version allowed only (3), so the model could not do any arithmetic at all.
     """
     unit_scale = {"T": 1e12, "B": 1e9, "M": 1e6, "": 1.0}
 
@@ -277,7 +277,7 @@ def _bounds(sec, price, metrics):
     pct: set[float] = set()
     bps: set[float] = set()
 
-    # 同科目跨期：差额与同比增速
+    # same line item across years: deltas and growth
     for vs in series.values():
         for a, b in zip(vs[:-1], vs[1:]):
             d = a - b
@@ -286,7 +286,7 @@ def _bounds(sec, price, metrics):
                 g = d / b * 100
                 pct.update({g, abs(g)})
 
-    # 每个年度的各项比率（毛利率、净利率、FCF 率…）及其跨年基点变动
+    # per-year ratios (gross, net, FCF margin...) and their year-over-year bps moves
     per_year = [_margins(s) for s in sec.periods]
     for m in per_year:
         pct.update(m.values())
@@ -296,13 +296,13 @@ def _bounds(sec, price, metrics):
             if k in older:
                 bps.add(abs(v - older[k]) * 10000)
 
-    # 代码预计算的指标
+    # metrics precomputed by this code
     money |= {float(m.value) for m in metrics if m.unit == "USD" and m.value is not None}
     pre = [float(m.value) for m in metrics
            if m.unit == "ratio" and m.value is not None and abs(float(m.value)) < 10]
     pct |= {v * 100 for v in pre}
 
-    # 价格与市值
+    # price and market cap
     money |= {float(v) for v in (price.price, price.high_52w, price.low_52w) if v}
     if price.change_30d is not None:
         pct.add(price.change_30d * 100)
@@ -340,9 +340,9 @@ def _sentence_supported(sentence: str, money, pct, bps, unit_scale) -> bool:
 
 
 def redact(analysis, sec, price, metrics):
-    """最后一层防线：删掉含未核实数字的句子，而不是让它们进报告。
+    """Last line of defence: delete sentences carrying unverified figures.
 
-    宁可少说一句，也不能让编造的数字出现在交付物里。
+    Better to say one sentence less than to ship a fabricated number.
     """
     money, pct, bps, unit_scale = _bounds(sec, price, metrics)
     removed = [0]
@@ -378,18 +378,18 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
     warnings: list[str] = []
     ids = {ev.evidence_id: ev.value for ev in sec.evidence + price.evidence}
 
-    # V1 引用必须存在
+    # V1 every cited ID must exist
     for tag in set(_cited_ids(text)):
         if tag not in ids:
             errors.append(f"V1 report cites unknown evidence [{tag}]")
 
-    # V2 指标引用的证据必须存在
+    # V2 the evidence behind each metric must exist
     for m in metrics:
         for eid in m.evidence_ids:
             if eid not in ids:
                 errors.append(f"V2 metric {m.name} cites unknown evidence [{eid}]")
 
-    # V3 用证据里的原始值重算，比对代码算出的指标
+    # V3 recompute from the raw evidence and compare with the computed metric
     cur, prev = sec.periods[0], sec.periods[1]
     val = lambda slot, k: ids.get(slot.get(f"{k}__eid") or "")
     recompute = {
@@ -411,11 +411,11 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         if abs(float(m.value) - expect) > 1e-6:
             errors.append(f"V3 metric {m.name}: reported {float(m.value):.6f} != recomputed {expect:.6f}")
 
-    # V4 免责声明
+    # V4 disclaimer
     if "not investment advice" not in text.lower():
         errors.append("V4 report missing 'not investment advice' disclaimer")
 
-    # V5 叙述中的数字必须能在数据块里找到（软检查）
+    # V5 numbers in the narrative must appear in the data block (soft check)
     data_nums: set[str] = set()
     for m in metrics:
         if m.value is None:
@@ -424,7 +424,7 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         data_nums |= {f"{v:.2f}", f"{v:.1f}"}
         if m.unit == "ratio" and abs(v) < 10:
             data_nums |= {f"{v * 100:.1f}", f"{v * 100:.2f}"}
-        if m.unit == "USD":                      # 正文里通常写成 96.7B
+        if m.unit == "USD":                      # prose usually writes 96.7B
             data_nums |= {f"{v / 1e9:.1f}", f"{v / 1e9:.2f}", f"{v / 1e6:.1f}"}
     for slot in sec.periods:
         for k, v in slot.items():
@@ -436,7 +436,7 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
             data_nums |= {f"{scalar:.1f}", f"{scalar:.2f}"}
     if price.change_30d is not None:
         data_nums |= {f"{price.change_30d * 100:.1f}"}
-    # 派生值也要算进"允许出现"的集合，否则模型正确引用 yoy/bps 反而被误报
+    # derived values belong in the whitelist too, or correct yoy/bps citations get flagged
     derived = _derived_block(sec, price)
     for item in derived["yoy_changes"]:
         data_nums |= {f"{abs(item['delta_usd']) / 1e9:.1f}", f"{abs(item['delta_usd']) / 1e9:.2f}"}
@@ -454,7 +454,7 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         if s not in data_nums:
             warnings.append(f"V5 number {s} in narrative not found in data block (manual check)")
 
-    # V6 金额 / 百分比 / 基点必须落在"原件值 ∪ 可重算派生值"范围内（抓编造数字）
+    # V6 money / percentages / bps must fall inside {reported} U {recomputable}
     allowed_money, allowed_pct, allowed_bps, unit_scale = _bounds(sec, price, metrics)
 
     for mo in re.finditer(r"\$\s?([\d,]+(?:\.\d+)?)\s?([TBM])?", text):
@@ -480,9 +480,9 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         if not _num_ok(abs(b), allowed_bps, 1.0, 0.02):
             errors.append(f"V6 unsupported figure {mo.group(0)!r} — not derivable from the data")
 
-    # V8 方向一致性：说"扩大/改善"但实际是下降（或反之）。数值校验抓不到这类错误。
-    # 只在该句讨论的财年与跨年对得上时才判断——否则同一句会被拿去比不同年份，
-    # 产生自相矛盾的误报（实测：同一条毛利率同时被判"说涨了却跌"和"说跌了却涨"）。
+    # V8 direction: the text says improved while the figure fell (or the reverse).
+    # Only judge when the sentence names the year of the comparison, otherwise the same
+    # sentence gets checked against every pair and contradicts itself.
     UP = ("expan", "improv", "rose", "rise", "widen", "higher", "gain")
     DOWN = ("contract", "declin", "fell", "fall", "narrow", "lower", "compress", "shrink")
     NAMES = {"gross_margin": "gross margin", "operating_margin": "operating margin",
@@ -502,9 +502,9 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
                 continue
             years = set(re.findall(r"\b(20\d{2})\b", s))
             if years:
-                if target_year not in years:      # 说的是别的年份，不管
+                if target_year not in years:      # the sentence is about another year
                     continue
-            elif item["to"] != newest_pair:       # 没写年份，只按最新一对判断
+            elif item["to"] != newest_pair:       # no year given, judge the newest pair only
                 continue
             said_up = any(w in s for w in UP)
             said_down = any(w in s for w in DOWN)
@@ -519,14 +519,14 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
     return {"ok": not errors, "errors": errors, "warnings": warnings[:12]}
 
 
-# ------------------------------------------------------------------ 离线兜底
+# ------------------------------------------------------------------ offline fallback
 
 
 def _mock_analysis(ticker: str, sec, price, metrics) -> dict:
-    """网络或 API 挂掉时的确定性兜底，保证演示不中断。
+    """Deterministic fallback for when the network or the API dies, so a demo survives.
 
-    所有数字仍来自真实数据，只是叙述由模板生成而非模型生成。
-    任何科目缺失都必须退化成 "data unavailable"，而不是崩掉（BABA 就没有 GrossProfit）。
+    Every figure still comes from real data; only the narrative is templated.
+    A missing line item must degrade to "data unavailable" instead of crashing (BABA has no GrossProfit).
     """
     cur, prev = sec.periods[0], sec.periods[1]
     by = {m.name: m for m in metrics}
@@ -591,7 +591,7 @@ def _mock_analysis(ticker: str, sec, price, metrics) -> dict:
     }
 
 
-# ------------------------------------------------------------------ 主入口
+# ------------------------------------------------------------------ entry point
 
 
 @dataclass
@@ -615,18 +615,18 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
 
     box = tools_mod.Toolbox(as_of=as_of)
 
-    # 阶段 A：工具调用（真实 function calling；mock 模式下由代码直接调）
+    # Stage A: tool calling (real function calling; in mock mode the code calls the tools itself)
     trace = [] if mock else gather(cfg, ticker, as_of, box)
     if mock or box._price is None:
         box.call("get_price", {"ticker": ticker})
     if mock or box._sec is None:
         box.call("get_financials", {"ticker": ticker, "years": 3})
     if box._price is None or box._sec is None:
-        raise RuntimeError("数据获取失败：" + json.dumps(box.log, ensure_ascii=False))
+        raise RuntimeError("data acquisition failed: " + json.dumps(box.log, ensure_ascii=False))
 
     metrics = compute_metrics(box._sec, box._price)
 
-    # 阶段 B + C：结构化分析 -> 核验 -> 不通过就带着错误重写（最多 2 轮）
+    # Stages B + C: structured analysis -> validate -> on failure rewrite with the errors (max 2 rounds)
     manifest = {
         "run_id": run_id,
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -657,9 +657,9 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
         prev, errs = analysis, validation["errors"]
     manifest["repair_attempts"] = attempts - 1
     if cfg is not None:
-        manifest["llm"] = cfg.describe()   # 补记真正应答的模型（可能因限流降级）
+        manifest["llm"] = cfg.describe()   # record the model that actually answered (may be a fallback)
 
-    # 修补一轮仍不过 -> 删掉含未核实数字的句子，绝不带着编造数字交付
+    # still failing after one rewrite -> delete the unverified sentences, never ship a fabricated figure
     if not validation["ok"] and not mock:
         analysis, removed = redact(analysis, box._sec, box._price, metrics)
         text = report.render(ticker, as_of, box._price, box._sec, metrics, analysis, manifest,
@@ -669,7 +669,7 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
         if validation["ok"] and removed:
             validation["warnings"].insert(
                 0, f"redacted {removed} sentence(s) containing figures the data cannot support")
-    # 交付要求：每家公司一份 ≤10 页 A4 报告。先导出一次数页数，超页就记成 V7 错误。
+    # Deliverable: one report per company, <=10 A4 pages. Render once to count pages; over the cap is a V7 error.
     text = report.render(ticker, as_of, box._price, box._sec, metrics, analysis, manifest, validation)
     pdf_path = None
     pdf_mod = None
@@ -681,13 +681,13 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
             pages = pdf_mod.count_pages(preview)
             manifest["pdf_pages"] = pages
             if pages is None:
-                validation["warnings"].append("V7 页数无法自动核对（未安装 pypdf）")
+                validation["warnings"].append("V7 page count not verified (pypdf not installed)")
             elif pages > 10:
                 validation["errors"].append(f"V7 report is {pages} page(s) — exceeds the 10-page A4 cap")
                 validation["ok"] = False
         except RuntimeError as exc:
-            # PDF 失败不推翻已有成果：Markdown 仍然写出来，并在核验里留痕
-            validation["warnings"].append(f"V7 PDF 未生成：{str(exc)[:120]}")
+            # a PDF failure must not discard the work: still write the Markdown and record it
+            validation["warnings"].append(f"V7 PDF not generated: {str(exc)[:120]}")
             make_pdf = False
         finally:
             preview.unlink(missing_ok=True)

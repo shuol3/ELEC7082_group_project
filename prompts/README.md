@@ -1,25 +1,28 @@
-# 提示词索引
+# Prompt index
 
-交付物里的 "prompts" 就是这 4 个文件——**全部是发给模型的**，没有任何一个是用户输入。
-用户那一侧只有命令行参数（`--ticker` / `--as-of`），那不是 prompt。
+The "prompts" deliverable is these four files. **All of them are sent to the model**;
+none of them is user input. The user side is only the CLI arguments
+(`--ticker` / `--as-of`), which are parameters, not prompts.
 
-改任何一个文件，报告 manifest 里的版本号都会自动跟着变（内容是 SHA-1 哈希前 8 位）。
+Edit any file and the prompt version recorded in the run manifest changes automatically
+(it is the first 8 hex characters of the file's SHA-1).
 
-| 文件 | 阶段 | 送到哪里 | 版本 | 改它会影响什么 |
+| File | Stage | Sent as | Version | What changing it affects |
 |---|---|---|---|---|
-| `10_tool_agent.md` | 阶段 A 取数 | 第 ① 次调用，`system` 消息 | `3afe075e` | 模型是否愿意调工具、调几个、失败后怎么办 |
-| `20_analyst_system.md` | 阶段 D 分析 | 第 ② 次调用，`system` 消息 | `4877c04c` | 文风、引用规则、防幻觉红线、段落结构 |
-| `30_output_schema.md` | 阶段 D 分析 | 第 ② 次调用，`user` 消息末尾 | `6fa64cb3` | 输出字段结构；改了会影响报告渲染 |
-| `40_repair.md` | 阶段 E 自愈 | 第 ③ 次调用（核验失败时） | `a123c36d` | 模型纠错时的行为；`{errors}` 会被替换成错误清单 |
+| `10_tool_agent.md` | A - data gathering | `system` of call 1 | `3afe075e` | whether the model calls tools, how many, what it does on failure |
+| `20_analyst_system.md` | D - analysis | `system` of call 2 | `4877c04c` | tone, citation rules, anti-hallucination red lines, paragraph shape |
+| `30_output_schema.md` | D - analysis | end of the `user` message of call 2 | `6fa64cb3` | the JSON contract; changes here affect report rendering |
+| `40_repair.md` | E - self-healing | call 3, only when validation fails | `a123c36d` | how the model corrects itself; `{errors}` is substituted |
 
-另有一份**实录**：`00_prompt_transcript.md`——一次真实运行里，模型实际收到的完整消息。
-想确认"到底发了什么"，看那一份，不用读代码。
+There is also a **transcript**: `00_prompt_transcript.md` - the complete messages a model
+actually received in one real run. Read that to confirm what was sent without reading code.
 
-## 设计原则
+## Design rules
 
-1. **一条规则一句话，编号可引用。** 核验报错时能直接说"违反第 3 条"。
-2. **禁止 > 建议。** "NEVER write [ID1, ID2]" 比 "建议一个括号写一个 ID" 有效得多。
-3. **给结构范例，不给真数字。** 范例用 `<FY_value>` 占位，避免模型照抄数字。
-4. **明确"没有数据时该说什么"。** 模型在没数据时最容易被逼出幻觉，所以要给它一个体面的出口。
-5. **允许它算，但要求可复核。** 派生数字（差额、增速、bps）放行，框架由代码重算校验；
-   预测值和目标价仍然禁止——那是 assumption，不是事实。
+1. **One rule per line, numbered so it can be cited.** A validation error can say "violates rule 3".
+2. **Prohibition beats suggestion.** "NEVER write [ID1, ID2]" works far better than "prefer one ID per bracket".
+3. **Show the shape, not the numbers.** Examples use `<FY_value>` placeholders so the model cannot copy figures.
+4. **Tell it what to say when data is missing.** A model with no data and no escape hatch invents one.
+5. **Let it compute, but demand the arithmetic be reproducible.** Derived figures (deltas, growth, bps)
+   are allowed and recomputed by code; forecasts and price targets remain banned — those are
+   assumptions, not facts.

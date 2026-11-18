@@ -1,10 +1,10 @@
-"""数据源层：唯一允许联网的模块。
+"""Data layer: the only module allowed to touch the network.
 
-设计约束（见 meeting/接口约定_v0.md）：
-1. 只返回 Evidence，不返回裸数字 —— 每个数字必须自带 URI / 期间 / 披露日。
-2. 点对点时间正确（point-in-time）：只使用 `filed <= as_of` 的事实，
-   因此同一 as_of 重跑结果必须一致。
-3. 失败不抛异常给上层，返回带 status 的结果。
+Design constraints:
+1. Return Evidence, never bare numbers - each figure carries its URI, period and filing date.
+2. Point-in-time correctness: only facts with `filed <= as_of` are used,
+   so re-running the same as_of must reproduce the same output.
+3. Failures are returned as typed errors, not raised at the caller.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _now() -> str:
 
 
 def _cached_get(url: str, headers: dict, ttl_s: int = 86400, timeout: int = 30) -> bytes:
-    """带磁盘缓存的 GET。缓存让演示可离线复现，也避免重复打 SEC。"""
+    """GET with an on-disk cache: makes a demo reproducible offline and spares the SEC API."""
     CACHE.mkdir(parents=True, exist_ok=True)
     key = urllib.parse.quote(url, safe="")[:180]
     path = CACHE / f"{key}.bin"
@@ -51,7 +51,7 @@ def _cached_get(url: str, headers: dict, ttl_s: int = 86400, timeout: int = 30) 
     try:
         resp = requests.get(url, headers=headers, timeout=timeout)
     except requests.RequestException as exc:
-        if path.exists():  # 网络挂了但有旧缓存 -> 降级，不报错
+        if path.exists():  # network down but cache present -> degrade silently
             return path.read_bytes()
         raise SourceError("UPSTREAM", f"{url} -> {type(exc).__name__}") from exc
     if resp.status_code != 200:
@@ -62,7 +62,7 @@ def _cached_get(url: str, headers: dict, ttl_s: int = 86400, timeout: int = 30) 
 
 # --------------------------------------------------------------------------- SEC
 
-# 每个财务科目给出候选 XBRL tag（不同公司用不同标签，按顺序取第一个有数据的）
+# candidate XBRL tags per line item (filers differ; the freshest match wins)
 TAGS = {
     "revenue": ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"],
     "gross_profit": ["GrossProfit"],
@@ -117,9 +117,9 @@ def resolve_cik(ticker: str) -> tuple[str, str]:
 
 
 def _annual_points(concept: dict, as_of: str) -> list[dict]:
-    """取年报事实（10-K 或 20-F），按期末日去重（保留最早披露的那份）。
+    """Annual facts (10-K or 20-F), deduplicated by period end (earliest filing kept).
 
-    币种不写死 USD：TSM 等以 TWD 报告，只取三位字母的货币单位。
+    Currency is not hardcoded to USD: TSM reports in TWD, so any 3-letter unit is accepted.
     """
     pts = []
     for unit, items in concept.get("units", {}).items():
@@ -130,14 +130,14 @@ def _annual_points(concept: dict, as_of: str) -> list[dict]:
                 continue
             if not p.get("start") or not p.get("end") or p.get("filed", "9999") > as_of:
                 continue
-            # 只要接近整年的期间（排除季度误标）
+            # keep only near-full-year periods (drops quarterly items tagged FY)
             days = (date.fromisoformat(p["end"]) - date.fromisoformat(p["start"])).days
             if days < 330:
                 continue
             pts.append({"end": p["end"], "val": p["val"], "accn": p.get("accn", ""),
                         "filed": p.get("filed", ""), "form": p.get("form", "10-K"),
                         "fy": p.get("fy"), "fp": p.get("fp"), "unit": unit})
-    # 同一 end 只留一份（不同 10-K 可能重述）
+    # one row per period end (later 10-Ks may restate)
     seen, out = set(), []
     for p in sorted(pts, key=lambda x: (x["end"], x["filed"])):
         if p["end"] in seen:
@@ -153,9 +153,9 @@ def fetch_fundamentals(ticker: str, as_of: str, years: int = 3) -> SecResult:
     facts = json.loads(raw)
     gaap = facts.get("facts", {}).get("us-gaap", {})
 
-    # 1) 每个年度期间收集 6 个科目
-    #    同一科目可能有多个候选标签，年份覆盖不同（NVDA 的 capex 旧标签只到 2012，
-    #    近期改用 PaymentsToAcquireProductiveAssets）。按"最新年份"选标签，不能取第一个。
+    # 1) collect the six line items per fiscal year
+    #    A line item can have several candidate tags with different coverage (NVDA's old
+    #    capex tag stops at 2012). Pick by newest coverage, never by list order.
     by_end: dict[str, dict] = {}
     for fname, candidates in TAGS.items():
         best = None  # (tag, pts)
@@ -183,10 +183,10 @@ def fetch_fundamentals(ticker: str, as_of: str, years: int = 3) -> SecResult:
     periods.sort(key=lambda x: x["period_end"], reverse=True)
     periods = periods[:years]
     if len(periods) < 2:
-        raise SourceError("NO_DATA", f"{ticker}: SEC 只找到 {len(periods)} 个含收入的完整年度，无法做同比")
+        raise SourceError("NO_DATA", f"{ticker}: found only {len(periods)} full year(s) with revenue; cannot compute growth")
 
-    # 护栏：如果最新年度比 as_of 早了 18 个月以上，说明标签选错或公司停止申报，
-    # 绝不能把几年前的财年报当"最新"发出去（NVDA 曾因标签换代而静默回退到 FY2022）。
+    # Guard: if the newest year is more than 18 months older than as_of, either the tag
+    # is stale or the filer stopped. Never present an old year as current (NVDA did exactly that).
     latest_end = date.fromisoformat(periods[0]["period_end"])
     try:
         as_of_d = date.fromisoformat(as_of)
@@ -195,10 +195,10 @@ def fetch_fundamentals(ticker: str, as_of: str, years: int = 3) -> SecResult:
     if (as_of_d - latest_end).days > 550:
         raise SourceError(
             "STALE",
-            f"{ticker}: 最新年度是 {periods[0]['period_end']}，比 as_of={as_of} 早了 "
-            f"{(as_of_d - latest_end).days} 天。公司可能已停止用该标签申报，或改用 10-Q 披露。")
+            f"{ticker}: newest year ends {periods[0]['period_end']}, {(as_of_d - latest_end).days} days before as_of={as_of}. "
+            f"The filer may have stopped tagging this item, or reports only in 10-Q.")
 
-    # 2) 生成 Evidence
+    # 2) build Evidence records
     ev: list[Evidence] = []
     retrieved = _now()
     for slot in periods:
@@ -219,7 +219,7 @@ def fetch_fundamentals(ticker: str, as_of: str, years: int = 3) -> SecResult:
                 value=slot[fname],
             ))
 
-    # 3) 股本 -> 才能算市值与 P/E
+    # 3) shares outstanding -> market cap and P/E
     shares, shares_eid = None, None
     dei = facts.get("facts", {}).get("dei", {}).get("EntityCommonStockSharesOutstanding", {})
     best = None
@@ -278,7 +278,7 @@ def fetch_price(ticker: str, as_of: str) -> PriceResult:
     payload = json.loads(raw)
     result = (payload.get("chart") or {}).get("result") or []
     if not result:
-        raise SourceError("NO_DATA", f"Yahoo 无 {ticker} 行情数据")
+        raise SourceError("NO_DATA", f"Yahoo returned no price series for {ticker}")
     res = result[0]
     meta = res.get("meta", {})
     ts = res.get("timestamp") or []
@@ -297,7 +297,7 @@ def fetch_price(ticker: str, as_of: str) -> PriceResult:
         rows.append({"date": d, "close": float(c),
                      "volume": float(volumes[i]) if i < len(volumes) and volumes[i] else None})
     if not rows:
-        raise SourceError("NO_DATA", f"{ticker}: as_of={as_of} 之前没有收盘价")
+        raise SourceError("NO_DATA", f"{ticker}: no close before as_of={as_of}")
 
     last = rows[-1]
     window = [r["close"] for r in rows[-252:]]

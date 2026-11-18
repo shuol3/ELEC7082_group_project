@@ -1,6 +1,6 @@
-"""报告渲染：确定性模板 + LLM 只负责叙述性字段。
+"""Report rendering: deterministic template; the LLM only supplies narrative fields.
 
-原则：表格里的每个数字都来自代码计算，LLM 无法篡改；正文段落必须带 [证据ID]。
+Every number in a table is computed by code and cannot be altered by the model; prose must cite.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def _cite(ids: list[str]) -> str:
 
 
 def _tail(ids: list[str], text: str) -> str:
-    """只在正文没有引用过时追加，避免渲染出 [X]. [X] 这种重复。"""
+    """Append only IDs not already cited, so rendering never produces [X]. [X]."""
     missing = [i for i in ids if f"[{i}]" not in text]
     return (" " + _cite(missing)) if missing else ""
 
@@ -61,7 +61,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
       "see the Evidence Register. This is an academic exercise, not investment advice.")
     A("")
 
-    # --- 关键数字 -------------------------------------------------------
+    # --- key figures -----------------------------------------------------
     A("## 1. Key Figures")
     A("")
     A("| Metric | Value | Formula | Evidence |")
@@ -70,7 +70,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(f"| {m.name} | {_fmt_metric(m)} | `{m.formula}` | {_cite(list(m.evidence_ids))} |")
     A("")
 
-    # --- 摘要 -----------------------------------------------------------
+    # --- executive summary -----------------------------------------------
     A("## 2. Executive Summary")
     A("")
     A(analysis.get("summary", "data unavailable"))
@@ -78,7 +78,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
     A(f"**Confidence:** {analysis.get('confidence', 'low')}")
     A("")
 
-    # --- 业务 -----------------------------------------------------------
+    # --- business --------------------------------------------------------
     A("## 3. Company and Industry Positioning")
     A("")
     A(analysis.get("company_overview", "data unavailable"))
@@ -87,7 +87,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(f"- {item.get('text', '')}{_tail(item.get('evidence', []), item.get('text', ''))}")
     A("")
 
-    # --- 价格 -----------------------------------------------------------
+    # --- price -----------------------------------------------------------
     A("## 4. Price, Volume and Recent Trading")
     A("")
     A("| Item | Value |")
@@ -104,7 +104,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(analysis["price_comment"])
         A("")
 
-    # --- 财务 -----------------------------------------------------------
+    # --- financials ------------------------------------------------------
     A(f"## 5. Financial Trends (SEC {sec.form}, annual)")
     A("")
     head = "| Item | " + " | ".join(p["period"] for p in sec.periods) + " |"
@@ -128,13 +128,13 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(analysis["financial_comment"])
         A("")
 
-    # --- 估值 -----------------------------------------------------------
+    # --- valuation -------------------------------------------------------
     A("## 6. Valuation")
     A("")
     A(analysis.get("valuation", "data unavailable"))
     A("")
 
-    # --- 情景与催化剂 ---------------------------------------------------
+    # --- scenarios and catalysts -----------------------------------------
     A("## 7. Scenarios and Catalysts")
     A("")
     sc = analysis.get("scenarios") or {}
@@ -146,14 +146,14 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(f"- {item.get('text', '')}{_tail(item.get('evidence', []), item.get('text', ''))}")
     A("")
 
-    # --- 风险 -----------------------------------------------------------
+    # --- risks -----------------------------------------------------------
     A("## 8. Risks")
     A("")
     for item in analysis.get("risks", []) or []:
         A(f"- **[{item.get('type', 'general')}]** {item.get('text', '')}{_tail(item.get('evidence', []), item.get('text', ''))}")
     A("")
 
-    # --- 局限 -----------------------------------------------------------
+    # --- limitations -----------------------------------------------------
     A("## 9. Data Limitations and Method")
     A("")
     missing = analysis.get("missing_data") or []
@@ -171,7 +171,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
     A("```")
     A("")
 
-    # --- 证据登记 -------------------------------------------------------
+    # --- evidence register -----------------------------------------------
     A("## 10. Evidence Register")
     A("")
     A("| ID | Source | Period | Published | Excerpt |")
@@ -180,7 +180,7 @@ def render(ticker: str, as_of: str, price: PriceResult, sec: SecResult,
         A(f"| {e.evidence_id} | {e.source} | {e.period} | {e.published_at} | {e.excerpt[:90]} |")
     A("")
 
-    # --- 校验 -----------------------------------------------------------
+    # --- validation ------------------------------------------------------
     A("## 11. Automated Validation")
     A("")
     A(f"**Status:** {'PASS' if validation.get('ok') else 'FAIL'}  "

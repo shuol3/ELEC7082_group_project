@@ -1,7 +1,7 @@
-"""Live 原型：真实数据 + 真实 LLM 的垂直切片。
+"""Live path: a vertical slice of real data plus a real LLM.
 
-与 fixture 版共用 `models.py` 的 Evidence / Metric 契约，
-因此同一套核验与报告结构可以直接复用。
+Shares the Evidence / Metric contract from `models.py`,
+so validation and the report structure are reused as-is.
 """
 
 from .agents import RunResult, compute_metrics, run, validate_live
