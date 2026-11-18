@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -21,7 +22,7 @@ from . import llm, report
 from . import tools as tools_mod
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPT_DIR = Path(__file__).parent / "prompts"
+PROMPT_DIR = Path(__file__).resolve().parents[2] / "prompts"
 
 SCHEMA_HINT = """{
   "summary": "string, <=120 words, executive summary with citations",
@@ -39,7 +40,19 @@ SCHEMA_HINT = """{
 
 
 def _read_prompt(name: str) -> str:
-    return (PROMPT_DIR / name).read_text(encoding="utf-8")
+    path = PROMPT_DIR / name
+    if not path.exists():
+        raise FileNotFoundError(f"找不到提示词文件 {path}（应在仓库根的 prompts/ 目录）")
+    return path.read_text(encoding="utf-8")
+
+
+def _prompt_version(name: str) -> str:
+    """用内容哈希当版本号。改了 prompt，manifest 里的版本会跟着变，
+    报告里"我用了 v1 提示词"这句话才是可验证的。"""
+    path = PROMPT_DIR / name
+    if not path.exists():
+        return "missing"
+    return hashlib.sha1(path.read_bytes()).hexdigest()[:8]
 
 
 # ------------------------------------------------------------------ 指标计算
@@ -99,7 +112,7 @@ def compute_metrics(sec, price) -> list[Metric]:
 def gather(cfg, ticker: str, as_of: str, box: tools_mod.Toolbox) -> list[dict]:
     """真实 function calling：让模型自己决定调哪个工具。"""
     msgs = [
-        {"role": "system", "content": _read_prompt("tool_agent.md")},
+        {"role": "system", "content": _read_prompt("10_tool_agent.md")},
         {"role": "user", "content": f"Ticker: {ticker.upper()}. As-of date: {as_of}. Collect the data now."},
     ]
     trace: list[dict] = []
@@ -160,7 +173,7 @@ def analyze(cfg, ticker, as_of, box, metrics, previous: dict | None = None,
         + json.dumps(block, indent=2, default=str)
         + "\n\nReturn JSON with exactly these keys:\n" + SCHEMA_HINT
     )
-    msgs = [{"role": "system", "content": _read_prompt("system_analyst.md")},
+    msgs = [{"role": "system", "content": _read_prompt("20_analyst_system.md")},
             {"role": "user", "content": user}]
     if previous is not None:
         msgs += [
@@ -434,10 +447,12 @@ class RunResult:
     json_path: Path
     validation: dict
     manifest: dict
+    pdf_path: Path | None = None
 
 
 def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
-        cfg: llm.LLMConfig | None = None, mock: bool = False) -> RunResult:
+        cfg: llm.LLMConfig | None = None, mock: bool = False,
+        make_pdf: bool = False) -> RunResult:
     t0 = time.time()
     mock = mock or os.environ.get("LLM_MOCK") == "1"
     cfg = None if mock else (cfg or llm.LLMConfig.from_env())
@@ -464,7 +479,8 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
         "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "ticker": ticker.upper(), "as_of": as_of,
         "llm": (cfg.describe() if cfg else {"model": "deterministic-fallback", "mock": True}),
-        "prompts": {"system_analyst": "v1", "tool_agent": "v1"},
+        "prompts": {"analyst_system": _prompt_version("20_analyst_system.md"),
+                    "tool_agent": _prompt_version("10_tool_agent.md")},
         "sources": {"market": "Yahoo Finance chart API", "fundamentals": "SEC EDGAR companyfacts (10-K)"},
         "price_date_used": box._price.as_of_used,
         "latest_filing": f"{box._sec.form} filed {box._sec.periods[0]['filed']}",
@@ -496,15 +512,40 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
         if validation["ok"] and removed:
             validation["warnings"].insert(
                 0, f"redacted {removed} sentence(s) containing figures the data cannot support")
+    # 交付要求：每家公司一份 ≤10 页 A4 报告。先导出一次数页数，超页就记成 V7 错误。
     text = report.render(ticker, as_of, box._price, box._sec, metrics, analysis, manifest, validation)
+    pdf_path = None
+    pdf_mod = None
+    if make_pdf:
+        from . import pdf as pdf_mod
+        preview = out_dir / "_preview.pdf"
+        try:
+            pdf_mod.render_pdf(text, preview, f"{ticker.upper()} equity research")
+            pages = pdf_mod.count_pages(preview)
+            manifest["pdf_pages"] = pages
+            if pages is None:
+                validation["warnings"].append("V7 页数无法自动核对（未安装 pypdf）")
+            elif pages > 10:
+                validation["errors"].append(f"V7 report is {pages} page(s) — exceeds the 10-page A4 cap")
+                validation["ok"] = False
+        except RuntimeError as exc:
+            # PDF 失败不推翻已有成果：Markdown 仍然写出来，并在核验里留痕
+            validation["warnings"].append(f"V7 PDF 未生成：{str(exc)[:120]}")
+            make_pdf = False
+        finally:
+            preview.unlink(missing_ok=True)
+        text = report.render(ticker, as_of, box._price, box._sec, metrics, analysis, manifest, validation)
 
     report_path = out_dir / f"{ticker.upper()}_{as_of}_report.md"
     json_path = out_dir / f"{ticker.upper()}_{as_of}_research.json"
     report_path.write_text(text, encoding="utf-8")
+    if make_pdf:
+        pdf_path = out_dir / f"{ticker.upper()}_{as_of}_report.pdf"
+        pdf_mod.render_pdf(text, pdf_path, f"{ticker.upper()} equity research")
     json_path.write_text(json.dumps({
         "analysis": analysis, "manifest": manifest, "validation": validation,
         "metrics": [{"name": m.name, "value": (float(m.value) if m.value is not None else None),
                      "unit": m.unit, "period": m.period, "evidence_ids": list(m.evidence_ids)}
                     for m in metrics],
     }, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
-    return RunResult(report_path, json_path, validation, manifest)
+    return RunResult(report_path, json_path, validation, manifest, pdf_path)

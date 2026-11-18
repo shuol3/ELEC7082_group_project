@@ -19,6 +19,7 @@ def main() -> int:
     ap.add_argument("--as-of", required=True, dest="as_of", help="数据截止日 YYYY-MM-DD")
     ap.add_argument("--out-dir", default="outputs", help="输出根目录")
     ap.add_argument("--mock-llm", action="store_true", help="用确定性模板代替 LLM 叙述")
+    ap.add_argument("--pdf", action="store_true", help="同时导出 A4 PDF 并核对 10 页上限")
     args = ap.parse_args()
 
     llm.load_dotenv(".env")
@@ -29,7 +30,8 @@ def main() -> int:
     for ticker in tickers:
         t0 = time.time()
         try:
-            result = agents.run(ticker, args.as_of, out_root / ticker, mock=args.mock_llm)
+            result = agents.run(ticker, args.as_of, out_root / ticker,
+                                mock=args.mock_llm, make_pdf=args.pdf)
             v = result.validation
             rows.append({
                 "ticker": ticker,
@@ -37,6 +39,7 @@ def main() -> int:
                 "secs": round(time.time() - t0, 1),
                 "repair": result.manifest.get("repair_attempts", 0),
                 "redacted": result.manifest.get("redacted_sentences", 0),
+                "pages": result.manifest.get("pdf_pages", "-"),
                 "errors": len(v["errors"]),
                 "cmd": str(result.report_path),
             })
@@ -45,11 +48,12 @@ def main() -> int:
                          "repair": "-", "redacted": "-", "errors": "-", "cmd": str(exc)[:70]})
 
     w = max(len(r["ticker"]) for r in rows)
-    print(f"\n{'TICKER':<{w}}  {'STATUS':<6} {'SECS':>6} {'REPAIR':>7} {'REDACT':>7} {'ERRORS':>7}  NOTE")
-    print("-" * (w + 46))
+    print(f"\n{'TICKER':<{w}}  {'STATUS':<6} {'SECS':>6} {'REPAIR':>7} {'REDACT':>7} {'PAGES':>6} {'ERRORS':>7}  NOTE")
+    print("-" * (w + 53))
     for r in rows:
         print(f"{r['ticker']:<{w}}  {r['status']:<6} {r['secs']:>6} {str(r['repair']):>7} "
-              f"{str(r['redacted']):>7} {str(r['errors']):>7}  {r['cmd'] if r['status'] != 'PASS' else ''}")
+              f"{str(r['redacted']):>7} {str(r['pages']):>6} {str(r['errors']):>7}  "
+              f"{r['cmd'] if r['status'] != 'PASS' else ''}")
 
     ok = sum(1 for r in rows if r["status"] == "PASS")
     print(f"\n{ok}/{len(rows)} passed in {round(time.time() - t_all, 1)}s")

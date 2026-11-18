@@ -154,29 +154,49 @@ def fetch_fundamentals(ticker: str, as_of: str, years: int = 3) -> SecResult:
     gaap = facts.get("facts", {}).get("us-gaap", {})
 
     # 1) 每个年度期间收集 6 个科目
+    #    同一科目可能有多个候选标签，年份覆盖不同（NVDA 的 capex 旧标签只到 2012，
+    #    近期改用 PaymentsToAcquireProductiveAssets）。按"最新年份"选标签，不能取第一个。
     by_end: dict[str, dict] = {}
     for fname, candidates in TAGS.items():
+        best = None  # (tag, pts)
         for tag in candidates:
             if tag not in gaap:
                 continue
             pts = _annual_points(gaap[tag], as_of)
             if not pts:
                 continue
-            for p in pts:
-                slot = by_end.setdefault(p["end"], {"period_end": p["end"], "filed": p["filed"]})
-                if fname not in slot:
-                    slot[fname] = p["val"]
-                    slot[f"{fname}__tag"] = tag
-                    slot[f"{fname}__accn"] = p["accn"]
-                    slot["form"] = p.get("form", "10-K")
-                    slot.setdefault("currency", p.get("unit", "USD"))
-                    slot["filed"] = max(slot["filed"], p["filed"])
-            break  # 该科目只用一个 tag，避免混用不同口径
+            if best is None or pts[-1]["end"] > best[1][-1]["end"]:
+                best = (tag, pts)
+        if best is None:
+            continue
+        tag, pts = best
+        for p in pts:
+            slot = by_end.setdefault(p["end"], {"period_end": p["end"], "filed": p["filed"]})
+            if fname not in slot:
+                slot[fname] = p["val"]
+                slot[f"{fname}__tag"] = tag
+                slot[f"{fname}__accn"] = p["accn"]
+                slot["form"] = p.get("form", "10-K")
+                slot.setdefault("currency", p.get("unit", "USD"))
+                slot["filed"] = max(slot["filed"], p["filed"])
     periods = [s for s in by_end.values() if s.get("revenue") is not None]
     periods.sort(key=lambda x: x["period_end"], reverse=True)
     periods = periods[:years]
     if len(periods) < 2:
         raise SourceError("NO_DATA", f"{ticker}: SEC 只找到 {len(periods)} 个含收入的完整年度，无法做同比")
+
+    # 护栏：如果最新年度比 as_of 早了 18 个月以上，说明标签选错或公司停止申报，
+    # 绝不能把几年前的财年报当"最新"发出去（NVDA 曾因标签换代而静默回退到 FY2022）。
+    latest_end = date.fromisoformat(periods[0]["period_end"])
+    try:
+        as_of_d = date.fromisoformat(as_of)
+    except ValueError:
+        as_of_d = latest_end
+    if (as_of_d - latest_end).days > 550:
+        raise SourceError(
+            "STALE",
+            f"{ticker}: 最新年度是 {periods[0]['period_end']}，比 as_of={as_of} 早了 "
+            f"{(as_of_d - latest_end).days} 天。公司可能已停止用该标签申报，或改用 10-Q 披露。")
 
     # 2) 生成 Evidence
     ev: list[Evidence] = []
