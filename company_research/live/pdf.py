@@ -161,7 +161,8 @@ def _find_browser() -> str:
 
 
 def render_pdf(markdown_text: str, out_pdf: Path, title: str = "Equity Research Note") -> Path:
-    out_pdf = Path(out_pdf)
+    # Path.as_uri() rejects relative paths, and callers legitimately pass --output-dir ._tmp
+    out_pdf = Path(out_pdf).resolve()
     html_path = out_pdf.with_suffix(".html")
     doc = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
