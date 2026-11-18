@@ -85,7 +85,7 @@
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env               # 填自己的 key，别共用
+cp .env.example .env               # 仓库里已带一个免费 key，可直接用
 python check_api.py                # 三行 [OK] 才算配好
 python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm   # 先不花额度跑一遍
 python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf        # 再跑真实版
@@ -152,13 +152,15 @@ NVDA 的 `RevenueFromContractWithCustomer...` 只到 FY2022，近期改用 `Reve
 ### 4.5 默认模型与降级链
 
 默认 `glm-4.7-flash`（免费、会推理、单公司约 2–3 分钟）。高峰期它会返回 429，
-`.env` 里 `LLM_FALLBACK_MODELS=glm-4-flash` 会自动接住，manifest 的 `llm.served_by` 会记录
+`.env` 里 `LLM_FALLBACK_MODELS=glm-4-flash-250414,glm-z1-flash` 会自动接住，manifest 的 `llm.served_by` 会记录
 实际应答的模型。**如果演示时嫌慢，把 `LLM_MODEL` 临时改回 `glm-4-flash`（30 秒出报告）。**
 
 ### 5. 密钥
 
-`.env` 已在 `.gitignore`。**不要把 key 发给队友**，每人自己去 open.bigmodel.cn 申请（免费）。
-提交前跑：`git grep -i "sk-\|api_key="`。
+本仓库**故意提交了 `.env`**，里面是免费额度账号的 key，团队成员直接 clone 就能跑，不用各自申请。
+这是有意的选择：账号没有余额、只有免费额度，最坏情况是被刷完额度。
+**若 key 泄漏到公开仓库并被人滥用**，去 open.bigmodel.cn 控制台重置，然后更新 `.env` 即可，代码不用动。
+其他凭据（`*.key`、`*.pem`、`secrets.json`）仍然不入库。
 
 ### 6. 环境
 
@@ -199,8 +201,8 @@ python -m company_research --ticker PLTR --as-of 2026-11-17 --mock-llm
 
 - [ ] `examples/` 里是**最新**的两份报告（重跑一次覆盖）
 - [ ] 7 个测试全绿
-- [ ] `git status` 里没有 `.env`、`outputs/`、`cache/`
-- [ ] `git grep -i "sk-\|api_key="` 无命中
+- [ ] `git status` 里没有 `outputs/`、`cache/`（`.env` 是有意提交的）
+- [ ] `git grep -i "sk-[A-Za-z0-9]"` 只命中 `.env` 这一处（其他库的 key 不应出现）
 - [ ] `prompts/` 里 4 个文件齐全（含 README 索引）
 - [ ] 录像 ≤10 分钟，能播放，有真实运行画面
 - [ ] README 里的命令**照着敲一遍**能跑通（不要只写不试）

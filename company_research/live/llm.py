@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -41,7 +42,7 @@ class LLMConfig:
         key = os.environ.get("LLM_API_KEY", "").strip()
         if not key:
             raise LLMError("AUTH", "缺少环境变量 LLM_API_KEY（在 .env 或 shell 里设置）")
-        fb = os.environ.get("LLM_FALLBACK_MODELS", "glm-4-flash")
+        fb = os.environ.get("LLM_FALLBACK_MODELS", "glm-4-flash-250414,glm-z1-flash")
         return cls(
             base_url=os.environ.get("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4").rstrip("/"),
             api_key=key,
@@ -141,10 +142,16 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
 
 
 def parse_json_content(content: str) -> dict:
-    """模型可能用 ```json 包裹，做一次清洗。"""
+    """清洗模型输出后解析 JSON。
+
+    两种真实踩到的情况：
+    - glm-z1-flash 会把思考过程以 <think>...</think> 直接混在 content 里，必须先剥离；
+    - 有的模型仍会用 ```json 包裹。
+    """
     if not content:
         raise LLMError("BAD_RESPONSE", "模型返回空内容")
     text = content.strip()
+    text = re.sub(r"(?is)<(think|reasoning)>.*?</\1>", "", text).strip()
     if text.startswith("```"):
         text = text.split("```", 2)[1]
         if text.lstrip().lower().startswith("json"):

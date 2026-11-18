@@ -37,9 +37,8 @@ NVDA ──▶ 模型自己决定调哪些工具 ──▶ SEC 年报 + Yahoo �
 ```bash
 pip install -r requirements.txt
 
-# 1) 配 key（智谱 GLM-4.7-Flash 免费，https://open.bigmodel.cn 控制台拿）
-cp .env.example .env          # Windows: copy .env.example .env
-#    编辑 .env，填 LLM_API_KEY
+# 1) key 已经在 .env 里（仓库自带，免费额度账号），clone 下来即可用
+#    想换自己的：编辑 .env 的 LLM_API_KEY
 
 # 2) 自检：key、工具调用、JSON 模式三项
 python check_api.py
@@ -47,6 +46,11 @@ python check_api.py
 # 3) 跑一家
 python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
 ```
+
+> **关于 API key**：本项目**故意把 `.env` 一起提交**。原因是这个账号没有余额、只有免费额度，
+> 团队共用最省事——clone 下来不用配置就能跑。
+> 如果 key 被滥用，去 open.bigmodel.cn 控制台重置并更新 `.env` 即可，代码不用改。
+> 其他凭据（`*.key`、`*.pem`、`secrets.json`）仍然不入库。
 
 产出在 `outputs/NVDA/`：`_report.md`、`_report.pdf`、`_research.json`。
 

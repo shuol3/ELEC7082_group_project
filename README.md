@@ -27,10 +27,13 @@ sentences are deleted and the count is reported. The pipeline never ships an unt
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env          # fill LLM_API_KEY (default model: glm-4.7-flash, free)
-python check_api.py           # verifies key + tool calling + JSON mode
+python check_api.py           # verifies key (already in .env) + tool calling + JSON mode
 python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
 ```
+
+> **API key**: `.env` is committed on purpose. The account holds no balance, only free
+> quota, so sharing the key is cheaper than making everyone register. Rotate it in the
+> provider console if it gets abused; no code change needed.
 
 Output: `outputs/<ticker>/` with `_report.md`, `_report.pdf` and `_research.json`.
 
