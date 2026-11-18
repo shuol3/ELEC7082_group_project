@@ -48,5 +48,7 @@ def main():
     if result.pdf_path:
         print(f"pdf:    {result.pdf_path}  ({result.manifest.get('pdf_pages')} pages)")
     print(f"json:   {result.json_path}")
-    print(f"model:  {result.manifest['llm'].get('model')}")
+    llm_info = result.manifest["llm"]
+    served = llm_info.get("served_by")
+    print(f"model:  {llm_info.get('model')}" + (f"  (fallback served: {served})" if served else ""))
     raise SystemExit(0 if v["ok"] else 1)

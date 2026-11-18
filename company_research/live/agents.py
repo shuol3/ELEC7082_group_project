@@ -24,21 +24,6 @@ from . import tools as tools_mod
 ROOT = Path(__file__).resolve().parents[2]
 PROMPT_DIR = Path(__file__).resolve().parents[2] / "prompts"
 
-SCHEMA_HINT = """{
-  "summary": "string, <=120 words, executive summary with citations",
-  "confidence": "high|medium|low",
-  "company_overview": "string, business and industry positioning with citations",
-  "business_drivers": [{"text": "string with citation", "evidence": ["ID"]}],
-  "price_comment": "string, interpretation of price/volume with citation",
-  "financial_comment": "string, interpretation of the trend table with citations",
-  "valuation": "string, valuation view with citation, or 'data unavailable'",
-  "scenarios": {"bull": "string", "base": "string", "bear": "string"},
-  "catalysts": [{"text": "string", "horizon": "0-6m|6-18m", "evidence": ["ID"]}],
-  "risks": [{"text": "string", "type": "business|financial|regulatory|data", "evidence": ["ID"]}],
-  "missing_data": ["string"]
-}"""
-
-
 def _read_prompt(name: str) -> str:
     path = PROMPT_DIR / name
     if not path.exists():
@@ -214,7 +199,7 @@ def analyze(cfg, ticker, as_of, box, metrics, previous: dict | None = None,
     user = (
         "DATA BLOCK (authoritative — every number you may use is here):\n"
         + json.dumps(block, indent=2, default=str)
-        + "\n\nReturn JSON with exactly these keys:\n" + SCHEMA_HINT
+        + "\n\nReturn JSON with exactly these keys:\n" + _read_prompt("30_output_schema.md")
     )
     msgs = [{"role": "system", "content": _read_prompt("20_analyst_system.md")},
             {"role": "user", "content": user}]
@@ -222,11 +207,8 @@ def analyze(cfg, ticker, as_of, box, metrics, previous: dict | None = None,
         msgs += [
             {"role": "assistant", "content": json.dumps(previous, ensure_ascii=False)},
             {"role": "user", "content":
-                "The validator REJECTED that answer with these errors:\n- "
-                + "\n- ".join(errors or [])
-                + "\n\nRewrite the full JSON. Fix every listed error. Remove or rephrase any figure "
-                  "that is not in the DATA block. Do not introduce new numbers. Keep the parts that "
-                  "passed unchanged."},
+                _read_prompt("40_repair.md").replace(
+                    "{errors}", "\n- ".join(errors or []))},
         ]
     try:
         msg = llm.chat(cfg, msgs, response_format={"type": "json_object"})
@@ -651,7 +633,9 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
         "ticker": ticker.upper(), "as_of": as_of,
         "llm": (cfg.describe() if cfg else {"model": "deterministic-fallback", "mock": True}),
         "prompts": {"analyst_system": _prompt_version("20_analyst_system.md"),
-                    "tool_agent": _prompt_version("10_tool_agent.md")},
+                    "tool_agent": _prompt_version("10_tool_agent.md"),
+                    "output_schema": _prompt_version("30_output_schema.md"),
+                    "repair": _prompt_version("40_repair.md")},
         "sources": {"market": "Yahoo Finance chart API", "fundamentals": "SEC EDGAR companyfacts (10-K)"},
         "price_date_used": box._price.as_of_used,
         "latest_filing": f"{box._sec.form} filed {box._sec.periods[0]['filed']}",
