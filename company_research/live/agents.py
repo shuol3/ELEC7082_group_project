@@ -442,6 +442,8 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         data_nums |= {f"{v:.2f}", f"{v:.1f}"}
         if m.unit == "ratio" and abs(v) < 10:
             data_nums |= {f"{v * 100:.1f}", f"{v * 100:.2f}"}
+        if m.unit == "USD":                      # 正文里通常写成 96.7B
+            data_nums |= {f"{v / 1e9:.1f}", f"{v / 1e9:.2f}", f"{v / 1e6:.1f}"}
     for slot in sec.periods:
         for k, v in slot.items():
             if k.endswith("__eid") or k.endswith("__tag") or k.endswith("__accn") or not isinstance(v, (int, float)):
@@ -459,6 +461,13 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
         data_nums |= {f"{abs(item['delta_pct']) * 100:.1f}", f"{abs(item['delta_pct']) * 100:.2f}"}
     for item in derived["margin_changes_bps"]:
         data_nums |= {f"{abs(item['change_bps']):.0f}", f"{abs(item['change_bps']):.1f}"}
+    for row in derived["margins_by_year"]:
+        for k in ("gross_margin", "operating_margin", "net_margin", "fcf_margin", "capex_intensity"):
+            v = row.get(k)
+            if v is not None:
+                data_nums |= {f"{abs(v) * 100:.1f}", f"{abs(v) * 100:.2f}"}
+        if row.get("fcf"):
+            data_nums |= {f"{abs(row['fcf']) / 1e9:.1f}", f"{abs(row['fcf']) / 1e9:.2f}"}
     for s in re.findall(r"\b\d+\.\d{1,2}\b", re.sub(r"(?<=\d),(?=\d{3})", "", str(analysis))):
         if s not in data_nums:
             warnings.append(f"V5 number {s} in narrative not found in data block (manual check)")
@@ -490,28 +499,40 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
             errors.append(f"V6 unsupported figure {mo.group(0)!r} — not derivable from the data")
 
     # V8 方向一致性：说"扩大/改善"但实际是下降（或反之）。数值校验抓不到这类错误。
+    # 只在该句讨论的财年与跨年对得上时才判断——否则同一句会被拿去比不同年份，
+    # 产生自相矛盾的误报（实测：同一条毛利率同时被判"说涨了却跌"和"说跌了却涨"）。
     UP = ("expan", "improv", "rose", "rise", "widen", "higher", "gain")
     DOWN = ("contract", "declin", "fell", "fall", "narrow", "lower", "compress", "shrink")
     NAMES = {"gross_margin": "gross margin", "operating_margin": "operating margin",
              "net_margin": "net margin", "fcf_margin": "free cash flow margin",
              "capex_intensity": "capex intensity"}
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    newest_pair = derived["margin_changes_bps"][0]["to"] if derived["margin_changes_bps"] else None
+    seen_v8: set[str] = set()
     for item in derived["margin_changes_bps"]:
         label = NAMES.get(item["field"])
-        if not label:
+        if not label or abs(item["change_bps"]) < 50:
             continue
-        bps_change = item["change_bps"]
-        if abs(bps_change) < 50:      # 变动太小，措辞上说"稳定"也合理
-            continue
-        for sentence in re.split(r"(?<=[.!?])\s+", text):
+        target_year = item["to"].replace("FY", "")
+        for sentence in sentences:
             s = sentence.lower()
             if label not in s:
                 continue
+            years = set(re.findall(r"\b(20\d{2})\b", s))
+            if years:
+                if target_year not in years:      # 说的是别的年份，不管
+                    continue
+            elif item["to"] != newest_pair:       # 没写年份，只按最新一对判断
+                continue
             said_up = any(w in s for w in UP)
             said_down = any(w in s for w in DOWN)
-            if said_up and not said_down and bps_change < 0:
-                warnings.append(f"V8 {label} actually FELL {abs(bps_change):.0f} bps but the text says it improved")
-            if said_down and not said_up and bps_change > 0:
-                warnings.append(f"V8 {label} actually ROSE {abs(bps_change):.0f} bps but the text says it declined")
+            if said_up and not said_down and item["change_bps"] < 0:
+                seen_v8.add(f"V8 {label} actually FELL {abs(item['change_bps']):.0f} bps "
+                            f"({item['from']}->{item['to']}) but the text says it improved")
+            if said_down and not said_up and item["change_bps"] > 0:
+                seen_v8.add(f"V8 {label} actually ROSE {abs(item['change_bps']):.0f} bps "
+                            f"({item['from']}->{item['to']}) but the text says it declined")
+    warnings.extend(sorted(seen_v8))
 
     return {"ok": not errors, "errors": errors, "warnings": warnings[:12]}
 
@@ -651,6 +672,8 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
             break
         prev, errs = analysis, validation["errors"]
     manifest["repair_attempts"] = attempts - 1
+    if cfg is not None:
+        manifest["llm"] = cfg.describe()   # 补记真正应答的模型（可能因限流降级）
 
     # 修补一轮仍不过 -> 删掉含未核实数字的句子，绝不带着编造数字交付
     if not validation["ok"] and not mock:

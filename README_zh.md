@@ -37,7 +37,7 @@ NVDA ──▶ 模型自己决定调哪些工具 ──▶ SEC 年报 + Yahoo �
 ```bash
 pip install -r requirements.txt
 
-# 1) 配 key（智谱 GLM-4-Flash 免费，https://open.bigmodel.cn 控制台拿）
+# 1) 配 key（智谱 GLM-4.7-Flash 免费，https://open.bigmodel.cn 控制台拿）
 cp .env.example .env          # Windows: copy .env.example .env
 #    编辑 .env，填 LLM_API_KEY
 
@@ -49,6 +49,10 @@ python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
 ```
 
 产出在 `outputs/NVDA/`：`_report.md`、`_report.pdf`、`_research.json`。
+
+**默认模型是 `glm-4.7-flash`**（免费）。它在高峰期会返回 429，所以 `.env` 里配了降级链
+`LLM_FALLBACK_MODELS=glm-4-flash`：主模型重试耗尽后自动换下一个，manifest 里会记 `served_by`。
+代价是慢一些（单家公司约 2–3 分钟，`glm-4-flash` 约 30 秒）。
 
 **没有 key 也能跑**（数据仍真实，只把叙述换成本地模板）：
 

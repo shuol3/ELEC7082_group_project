@@ -32,22 +32,43 @@ class LLMConfig:
     model: str
     temperature: float = 0.0
     timeout: int = 120
+    max_tokens: int = 4096
+    fallbacks: tuple[str, ...] = ()
+    served_model: str | None = None      # 本次运行真正应答的模型（可能降级）
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
         key = os.environ.get("LLM_API_KEY", "").strip()
         if not key:
             raise LLMError("AUTH", "缺少环境变量 LLM_API_KEY（在 .env 或 shell 里设置）")
+        fb = os.environ.get("LLM_FALLBACK_MODELS", "glm-4-flash")
         return cls(
             base_url=os.environ.get("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4").rstrip("/"),
             api_key=key,
-            model=os.environ.get("LLM_MODEL", "glm-4-flash"),
+            model=os.environ.get("LLM_MODEL", "glm-4.7-flash"),
             temperature=float(os.environ.get("LLM_TEMPERATURE", "0")),
             timeout=int(os.environ.get("LLM_TIMEOUT", "120")),
+            max_tokens=int(os.environ.get("LLM_MAX_TOKENS", "4096")),
+            fallbacks=tuple(m.strip() for m in fb.split(",") if m.strip()),
         )
 
+    @property
+    def chain(self) -> tuple[str, ...]:
+        """主模型 + 降级模型，去重保序。"""
+        seen, out = set(), []
+        for m in (self.model,) + tuple(self.fallbacks):
+            if m and m not in seen:
+                seen.add(m)
+                out.append(m)
+        return tuple(out)
+
     def describe(self) -> dict:
-        return {"model": self.model, "base_url": self.base_url, "temperature": self.temperature}
+        d = {"model": self.model, "base_url": self.base_url, "temperature": self.temperature}
+        if self.fallbacks:
+            d["fallbacks"] = list(self.fallbacks)
+        if self.served_model and self.served_model != self.model:
+            d["served_by"] = self.served_model
+        return d
 
 
 def load_dotenv(path: str = ".env") -> None:
@@ -68,7 +89,8 @@ def load_dotenv(path: str = ".env") -> None:
 def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
          response_format: dict | None = None, max_retries: int = 2) -> dict:
     url = f"{cfg.base_url}/chat/completions"
-    payload: dict = {"model": cfg.model, "messages": messages, "temperature": cfg.temperature}
+    payload: dict = {"messages": messages, "temperature": cfg.temperature,
+                     "max_tokens": cfg.max_tokens}
     if tools:
         payload["tools"] = tools
         payload["tool_choice"] = "auto"
@@ -76,31 +98,46 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
         payload["response_format"] = response_format
     headers = {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"}
 
+    # 主模型 + 降级链：轮流失败才报错。免费模型常被限流（429），一条链能救整个演示。
     last = None
-    for attempt in range(max_retries + 1):
-        try:
-            r = requests.post(url, headers=headers, json=payload, timeout=cfg.timeout)
-        except requests.RequestException as exc:
-            last = LLMError("UPSTREAM", f"{type(exc).__name__}: {exc}")
-            time.sleep(1.5 * (attempt + 1))
-            continue
-        if r.status_code == 200:
+    for model in cfg.chain:
+        payload["model"] = model
+        for attempt in range(max_retries + 1):
             try:
-                return r.json()["choices"][0]["message"]
-            except (KeyError, IndexError, ValueError) as exc:
-                last = LLMError("BAD_RESPONSE", f"响应结构异常: {r.text[:200]}")
-                break
-        if r.status_code in (429, 500, 502, 503, 504):
-            last = LLMError("RATE_LIMIT" if r.status_code == 429 else "UPSTREAM",
-                            f"HTTP {r.status_code}: {r.text[:200]}")
-            time.sleep(1.5 * (attempt + 1))
-            continue
-        if r.status_code in (401, 403):
-            raise LLMError("AUTH", f"HTTP {r.status_code}: {r.text[:200]}")
-        if r.status_code == 404:
-            raise LLMError("BAD_MODEL", f"HTTP 404（模型名或路径不对）: {r.text[:200]}")
-        raise LLMError("BAD_REQUEST", f"HTTP {r.status_code}: {r.text[:300]}")
-    raise last or LLMError("UPSTREAM", "未知错误")
+                r = requests.post(url, headers=headers, json=payload, timeout=cfg.timeout)
+            except requests.RequestException as exc:
+                last = LLMError("UPSTREAM", f"{type(exc).__name__}: {exc}")
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            if r.status_code == 200:
+                try:
+                    choice = r.json()["choices"][0]
+                    msg = choice["message"]
+                except (KeyError, IndexError, ValueError):
+                    last = LLMError("BAD_RESPONSE", f"响应结构异常: {r.text[:200]}")
+                    break
+                # 推理模型的思考过程也占 token，输出容易被截断成非法 JSON。
+                # 截断就翻倍重试一次，别把半截 JSON 交给下游。
+                if choice.get("finish_reason") == "length" and payload["max_tokens"] < 16384:
+                    payload["max_tokens"] = min(payload["max_tokens"] * 2, 16384)
+                    last = LLMError("TRUNCATED", f"{model}: 输出被截断，已把 max_tokens 提到 {payload['max_tokens']}")
+                    continue
+                cfg.served_model = model
+                return msg
+            if r.status_code in (429, 500, 502, 503, 504):
+                rate_limited = r.status_code == 429
+                last = LLMError("RATE_LIMIT" if rate_limited else "UPSTREAM",
+                                f"{model}: HTTP {r.status_code}: {r.text[:160]}")
+                # 免费模型的高峰 429 往往等几秒就恢复，退避太短会白白降级到弱模型
+                time.sleep(6.0 * (attempt + 1) if rate_limited else 1.5 * (attempt + 1))
+                continue
+            if r.status_code in (401, 403):
+                raise LLMError("AUTH", f"HTTP {r.status_code}: {r.text[:200]}")
+            if r.status_code == 404:
+                raise LLMError("BAD_MODEL", f"HTTP 404（模型名或路径不对）: {model}: {r.text[:160]}")
+            raise LLMError("BAD_REQUEST", f"HTTP {r.status_code}: {r.text[:300]}")
+        # 该模型重试耗尽 -> 换下一个
+    raise last or LLMError("UPSTREAM", "所有模型都失败了")
 
 
 def parse_json_content(content: str) -> dict:

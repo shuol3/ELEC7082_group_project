@@ -87,14 +87,18 @@ Data unavailable
 
 ```json
 {
-  "run_id": "20261118T212004_NVDA",
-  "generated_at": "2026-11-18T21:20:09+08:00",
+  "run_id": "20261118T214555_NVDA",
+  "generated_at": "2026-11-18T21:47:56+08:00",
   "ticker": "NVDA",
   "as_of": "2026-11-17",
   "llm": {
-    "model": "glm-4-flash",
+    "model": "glm-4.7-flash",
     "base_url": "https://open.bigmodel.cn/api/paas/v4",
-    "temperature": 0.0
+    "temperature": 0.0,
+    "fallbacks": [
+      "glm-4-flash"
+    ],
+    "served_by": "glm-4-flash"
   },
   "prompts": {
     "analyst_system": "4877c04c",
@@ -125,7 +129,7 @@ Data unavailable
       "error": null
     }
   ],
-  "duration_s": 5.2,
+  "duration_s": 121.4,
   "repair_attempts": 1,
   "pdf_pages": 5
 }
@@ -165,11 +169,9 @@ Data unavailable
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 5)
+**Status:** PASS  (errors 0, warnings 3)
 
-- WARN: V5 number 74.99 in narrative not found in data block (manual check)
-- WARN: V8 gross margin actually FELL 392 bps but the text says it improved
-- WARN: V8 operating margin actually FELL 204 bps but the text says it improved
-- WARN: V8 operating margin actually FELL 204 bps but the text says it improved
-- WARN: V8 free cash flow margin actually FELL 186 bps but the text says it improved
+- WARN: V8 free cash flow margin actually FELL 186 bps (FY2025->FY2026) but the text says it improved
+- WARN: V8 gross margin actually FELL 392 bps (FY2025->FY2026) but the text says it improved
+- WARN: V8 operating margin actually FELL 204 bps (FY2025->FY2026) but the text says it improved
 

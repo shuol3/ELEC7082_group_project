@@ -45,7 +45,8 @@ def main() -> int:
             })
         except (sources.SourceError, llm.LLMError, RuntimeError) as exc:
             rows.append({"ticker": ticker, "status": "ERROR", "secs": round(time.time() - t0, 1),
-                         "repair": "-", "redacted": "-", "errors": "-", "cmd": str(exc)[:70]})
+                         "repair": "-", "redacted": "-", "pages": "-", "errors": "-",
+                         "cmd": str(exc)[:70]})
 
     w = max(len(r["ticker"]) for r in rows)
     print(f"\n{'TICKER':<{w}}  {'STATUS':<6} {'SECS':>6} {'REPAIR':>7} {'REDACT':>7} {'PAGES':>6} {'ERRORS':>7}  NOTE")

@@ -27,7 +27,7 @@ sentences are deleted and the count is reported. The pipeline never ships an unt
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env          # fill LLM_API_KEY
+cp .env.example .env          # fill LLM_API_KEY (default model: glm-4.7-flash, free)
 python check_api.py           # verifies key + tool calling + JSON mode
 python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
 ```

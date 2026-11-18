@@ -149,6 +149,12 @@ NVDA 的 `RevenueFromContractWithCustomer...` 只到 FY2022，近期改用 `Reve
 核验不过会删掉含未核实数字的句子（manifest 里记 `redacted_sentences`）。
 这让准确性很高，但**会让前瞻部分变空**——正是第三节 P1 要解决的问题。
 
+### 4.5 默认模型与降级链
+
+默认 `glm-4.7-flash`（免费、会推理、单公司约 2–3 分钟）。高峰期它会返回 429，
+`.env` 里 `LLM_FALLBACK_MODELS=glm-4-flash` 会自动接住，manifest 的 `llm.served_by` 会记录
+实际应答的模型。**如果演示时嫌慢，把 `LLM_MODEL` 临时改回 `glm-4-flash`（30 秒出报告）。**
+
 ### 5. 密钥
 
 `.env` 已在 `.gitignore`。**不要把 key 发给队友**，每人自己去 open.bigmodel.cn 申请（免费）。
