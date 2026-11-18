@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-Microsoft Corp's revenue increased by $50.12 billion (17.7%) YOY to $331.84 billion in FY2026, with operating income rising $26.71 billion (20.8%) to $155.24 billion. The stock is valued at 28.1x forward earnings. [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-OPINC, MSFT-YF-20261117-CLOSE]
+Microsoft reported strong revenue growth of $50.1 billion (+17.9%) and significant margin expansion in FY2026, with operating margin rising 115.89 bps to 46.78% and net margin increasing 415.94 bps to 40.31% [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI]. Capex intensity surged 1,202.82 bps to 34.94%, driven by a $51.4 billion increase in capital expenditures [MSFT-SEC-FY2026-CAPEX].
 
 **Confidence:** high
 
@@ -28,7 +28,8 @@ Microsoft Corp's revenue increased by $50.12 billion (17.7%) YOY to $331.84 bill
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue growth was driven by a 20.8% increase in operating income to $155.24 billion in FY2026. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
+- Revenue rose $50.1 billion (+17.9%) in FY2026 [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2025-REV]. [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]
+- Operating margin rose 115.89 bps to 46.78% in FY2026, reflecting continued efficiency in operations [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
 
 ## 4. Price, Volume and Recent Trading
 
@@ -41,7 +42,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 27,914,600 |
 | 30-day average volume | 25,064,550 |
 
-The stock is valued at 28.1x forward earnings, indicating a moderate premium to its historical average P/E ratio. [MSFT-YF-20261117-CLOSE, MSFT-SEC-FY2026-NI]
+The stock traded at 28.1x earnings on November 17, 2026, valuing $3.76 trillion based on $133.7 billion in net income [MSFT-YF-20261117-CLOSE, MSFT-SEC-SHARES, MSFT-SEC-FY2026-NI].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -56,29 +57,31 @@ The stock is valued at 28.1x forward earnings, indicating a moderate premium to 
 
 *Evidence for FY2026:* [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-OCF] [MSFT-SEC-FY2026-CAPEX]
 
-The free cash flow margin stood at 20.2%. [MSFT-SEC-FY2026-GP, MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-CAPEX]
+Microsoft's FY2026 operating income grew by $26.7 billion (+20.8%), outpacing revenue growth, while net income surged by $31.9 billion (+31.3%) [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI].
 
 ## 6. Valuation
 
-data unavailable
+The trailing P/E ratio is 28.1x based on net income [MSFT-YF-20261117-CLOSE, MSFT-SEC-SHARES, MSFT-SEC-FY2026-NI].
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** If margin expansion continues and revenue growth sustains, the stock could appreciate further.
+**Bull case.** data unavailable
 
-**Base case.** The current valuation appears reasonable given the company's strong financial performance and growth prospects.
+**Base case.** A moderate growth path with stable margins would likely keep the stock within a 25-32x earnings multiple range.
 
-**Bear case.** A significant decline in revenue growth or margin compression could negatively impact the stock price.
+**Bear case.** Slowing growth or margin pressure could push the P/E below 25x, reflecting lower confidence in future earnings.
 
-- Potential catalysts include continued growth in cloud computing and enterprise services. [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-OPINC]
+- Revenue growth of 17.9% in FY2026 suggests continued strength in the business [MSFT-SEC-FY2026-REV].
+- Operating margin expansion of 115.89 bps to 46.78% indicates improving operational efficiency [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
 
 ## 8. Risks
 
-- **[business]** Competition in the technology industry could lead to margin compression. [MSFT-SEC-FY2026-OPINC]
+- **[financial]** Capex intensity increased 1,202.82 bps to 34.94%, which could pressure free cash flow if returns on investment do not materialize [MSFT-SEC-FY2026-CAPEX, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV]
+- **[business]** Market competition could erode margins.
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
+- Missing or unavailable inputs: none declared
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -87,8 +90,8 @@ data unavailable
 
 ```json
 {
-  "run_id": "20261118T215725_MSFT",
-  "generated_at": "2026-11-18T21:58:22+08:00",
+  "run_id": "20261119T002107_MSFT",
+  "generated_at": "2026-11-19T00:21:13+08:00",
   "ticker": "MSFT",
   "as_of": "2026-11-17",
   "llm": {
@@ -96,13 +99,15 @@ data unavailable
     "base_url": "https://open.bigmodel.cn/api/paas/v4",
     "temperature": 0.0,
     "fallbacks": [
-      "glm-4-flash"
-    ],
-    "served_by": "glm-4-flash"
+      "glm-4-flash-250414",
+      "glm-z1-flash"
+    ]
   },
   "prompts": {
     "analyst_system": "4877c04c",
-    "tool_agent": "3afe075e"
+    "tool_agent": "3afe075e",
+    "output_schema": "6fa64cb3",
+    "repair": "a123c36d"
   },
   "sources": {
     "market": "Yahoo Finance chart API",
@@ -128,9 +133,9 @@ data unavailable
       "error": null
     }
   ],
-  "duration_s": 57.1,
+  "duration_s": 5.1,
   "repair_attempts": 1,
-  "redacted_sentences": 1,
+  "redacted_sentences": 2,
   "pdf_pages": 5
 }
 ```
@@ -169,8 +174,17 @@ data unavailable
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 2)
+**Status:** PASS  (errors 0, warnings 11)
 
-- WARN: redacted 1 sentence(s) containing figures the data cannot support
-- WARN: V5 number 17.7 in narrative not found in data block (manual check)
+- WARN: redacted 2 sentence(s) containing figures the data cannot support
+- WARN: V5 number 17.9 in narrative not found in data block (manual check)
+- WARN: V5 number 115.89 in narrative not found in data block (manual check)
+- WARN: V5 number 415.94 in narrative not found in data block (manual check)
+- WARN: V5 number 1202.82 in narrative not found in data block (manual check)
+- WARN: V5 number 17.9 in narrative not found in data block (manual check)
+- WARN: V5 number 115.89 in narrative not found in data block (manual check)
+- WARN: V5 number 3.76 in narrative not found in data block (manual check)
+- WARN: V5 number 17.9 in narrative not found in data block (manual check)
+- WARN: V5 number 115.89 in narrative not found in data block (manual check)
+- WARN: V5 number 1202.82 in narrative not found in data block (manual check)
 

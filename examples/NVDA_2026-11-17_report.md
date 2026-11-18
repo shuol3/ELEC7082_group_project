@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-NVIDIA Corp (NVDA) reported a 65.5% revenue growth to $215.9 billion in FY2026, driven by strong gross and operating margins. The stock trades at 31x forward earnings. Confidence is high.
+NVIDIA reported FY2026 revenue of $215.94 billion, up $85.44 billion (65.5%) year-over-year [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV]. Net income reached $120.07 billion, with a net margin of 55.6% [NVDA-SEC-FY2026-NI] [NVDA-SEC-FY2026-REV]. The stock trades at 31.2x trailing earnings [NVDA-SEC-SHARES] [NVDA-SEC-FY2026-NI] [NVDA-YF-20261117-CLOSE].
 
 **Confidence:** high
 
@@ -28,7 +28,9 @@ NVIDIA Corp (NVDA) reported a 65.5% revenue growth to $215.9 billion in FY2026, 
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue of $215.9 billion rose $85.4 billion (65.5%) on the prior year [NVDA-SEC-FY2026-REV]. Gross margin moved from 74.99% to 71.07% (-392 bps) [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-REV], while operating margin expanded 203 bps to 60.38% [NVDA-SEC-FY2026-OPINC, NVDA-SEC-FY2026-REV]. [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC]
+- Revenue growth of 65.5% to $215.94 billion [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV].
+- Gross margin of 71.07% [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-REV].
+- Free cash flow of $96.68 billion [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX].
 
 ## 4. Price, Volume and Recent Trading
 
@@ -41,7 +43,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 398,625,600 |
 | 30-day average volume | 190,541,730 |
 
-The stock is trading at 31x forward earnings [NVDA-YF-20261117-CLOSE, NVDA-SEC-FY2026-NI].
+The stock is at its 52-week low of $155.46 [NVDA-YF-20261117-CLOSE], trading at a 31.2x P/E multiple [NVDA-SEC-SHARES] [NVDA-SEC-FY2026-NI] [NVDA-YF-20261117-CLOSE]. Volume is 398.6M, above the 30-day average of 190.5M [NVDA-YF-20261117-VOL].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -56,29 +58,29 @@ The stock is trading at 31x forward earnings [NVDA-YF-20261117-CLOSE, NVDA-SEC-F
 
 *Evidence for FY2026:* [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2026-NI] [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX]
 
-NVIDIA's revenue grew 65.5% YoY, with gross and operating margins expanding significantly. Free cash flow margin also improved, indicating strong profitability [NVDA-SEC-FY2026-OCF, NVDA-SEC-FY2026-CAPEX, NVDA-SEC-FY2026-REV].
+Revenue surged 65.5% to $215.94 billion [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV], while operating income grew 60.1% to $130.39 billion [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2025-OPINC]. However, gross margin compressed 392 bps to 71.07% [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-REV] [derived.margin_changes_bps], and capex intensity rose 32 bps to 2.80% [NVDA-SEC-FY2026-CAPEX] [NVDA-SEC-FY2026-REV] [derived.margin_changes_bps].
 
 ## 6. Valuation
 
-Data unavailable
+At a price of $155.46, the market capitalizes $3.75 trillion [NVDA-SEC-SHARES] [NVDA-YF-20261117-CLOSE], which implies a trailing P/E of 31.2x [NVDA-SEC-SHARES] [NVDA-SEC-FY2026-NI] [NVDA-YF-20261117-CLOSE].
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** If revenue growth continues and margins expand further, the stock could reach a higher valuation.
+**Bull case.** Requires sustained revenue growth of 65.5% and gross margin stability at 71.07% [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-GP].
 
-**Base case.** The current trajectory suggests continued growth and profitability for NVIDIA.
+**Base case.** Revenue growth of 65.5% and operating margin of 60.38% [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-OPINC].
 
-**Bear case.** A decline in revenue growth or margins could lead to a lower valuation.
+**Bear case.** Requires gross margin contraction below 71.07% or revenue growth below 65.5% [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-REV].
 
-- New product launches could drive revenue growth in the next 6-18 months. [NVDA-SEC-FY2026-REV]
 
 ## 8. Risks
 
-- **[business]** Competition in the GPU market could erode margins. [NVDA-SEC-FY2026-REV]
+- **[business]** Gross margin compression of 392 bps to 71.07% [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-REV] [derived.margin_changes_bps].
+- **[financial]** High valuation of 31.2x trailing P/E [NVDA-SEC-SHARES] [NVDA-SEC-FY2026-NI] [NVDA-YF-20261117-CLOSE].
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: Business and industry context, Product details, Competitor list, Management commentary
+- Missing or unavailable inputs: Business description, Product details, Customer list, Competitor analysis, Management commentary, Specific catalysts (events)
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -87,8 +89,8 @@ Data unavailable
 
 ```json
 {
-  "run_id": "20261118T214555_NVDA",
-  "generated_at": "2026-11-18T21:47:56+08:00",
+  "run_id": "20261119T001834_NVDA",
+  "generated_at": "2026-11-19T00:18:39+08:00",
   "ticker": "NVDA",
   "as_of": "2026-11-17",
   "llm": {
@@ -96,13 +98,15 @@ Data unavailable
     "base_url": "https://open.bigmodel.cn/api/paas/v4",
     "temperature": 0.0,
     "fallbacks": [
-      "glm-4-flash"
-    ],
-    "served_by": "glm-4-flash"
+      "glm-4-flash-250414",
+      "glm-z1-flash"
+    ]
   },
   "prompts": {
     "analyst_system": "4877c04c",
-    "tool_agent": "3afe075e"
+    "tool_agent": "3afe075e",
+    "output_schema": "6fa64cb3",
+    "repair": "a123c36d"
   },
   "sources": {
     "market": "Yahoo Finance chart API",
@@ -122,15 +126,14 @@ Data unavailable
     {
       "tool": "get_financials",
       "args": {
-        "ticker": "NVDA",
-        "years": 3
+        "ticker": "NVDA"
       },
       "ok": true,
       "error": null
     }
   ],
-  "duration_s": 121.4,
-  "repair_attempts": 1,
+  "duration_s": 4.4,
+  "repair_attempts": 0,
   "pdf_pages": 5
 }
 ```
@@ -169,9 +172,7 @@ Data unavailable
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 3)
+**Status:** PASS  (errors 0, warnings 1)
 
-- WARN: V8 free cash flow margin actually FELL 186 bps (FY2025->FY2026) but the text says it improved
-- WARN: V8 gross margin actually FELL 392 bps (FY2025->FY2026) but the text says it improved
-- WARN: V8 operating margin actually FELL 204 bps (FY2025->FY2026) but the text says it improved
+- WARN: V5 number 3.75 in narrative not found in data block (manual check)
 
