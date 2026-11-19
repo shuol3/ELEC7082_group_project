@@ -35,6 +35,7 @@ class LLMConfig:
     timeout: int = 120
     max_tokens: int = 4096
     retries: int = 2
+    thinking: str = ""                   # "disabled" turns off reasoning on models that support it
     fallbacks: tuple[str, ...] = ()
     served_model: str | None = None      # the model that actually answered (may be a fallback)
 
@@ -52,6 +53,7 @@ class LLMConfig:
             timeout=int(os.environ.get("LLM_TIMEOUT", "120")),
             max_tokens=int(os.environ.get("LLM_MAX_TOKENS", "16384")),
             retries=int(os.environ.get("LLM_RETRIES", "2")),
+            thinking=os.environ.get("LLM_THINKING", "").strip().lower(),
             fallbacks=tuple(m.strip() for m in fb.split(",") if m.strip()),
         )
 
@@ -99,6 +101,10 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
         payload["tool_choice"] = "auto"
     if response_format:
         payload["response_format"] = response_format
+    if cfg.thinking == "disabled":
+        # Reasoning models spend the whole budget thinking before writing any content.
+        # Zhipu accepts this switch; on providers that ignore it the request still works.
+        payload["thinking"] = {"type": "disabled"}
     headers = {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"}
 
     # Primary + fallback chain; only fail when the whole chain fails. Free tiers rate limit hard.

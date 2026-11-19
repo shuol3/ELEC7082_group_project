@@ -9,7 +9,7 @@
 
 **Scope**
 - Companies selected from the released list: **NVDA + MSFT**
-- Both run end to end and produce an A4 note each: NVDA 6 pages, MSFT 5 pages (`examples/`)
+- Both run end to end and produce an A4 note each: NVDA 5 pages, MSFT 6 pages (`examples/`)
 
 **Data layer** (`company_research/live/sources.py`)
 - SEC EDGAR companyfacts: annual 10-K / 20-F facts with accession URL, filing date and fiscal period
@@ -24,7 +24,7 @@
 
 **LLM layer** (`live/llm.py`)
 - OpenAI-compatible client, provider swap is an `.env` change
-- Model chain: `glm-4.7-flash` -> `glm-4-flash-250414` -> `glm-z1-flash`
+- Model chain: `glm-4.7-flash` (thinking disabled) -> `glm-4-flash-250414` -> `glm-z1-flash`
 - Handles `<think>` blocks, truncation (`finish_reason=length`), and 429 backoff
 - Records `llm.served_by` when a fallback answers
 

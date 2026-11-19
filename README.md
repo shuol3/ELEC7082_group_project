@@ -1,7 +1,7 @@
 # ELEC7082 - LLM Equity Research Agent
 
 An LLM agent that turns one ticker into an A4 equity research note backed by live SEC
-filings and market data, in about 30 seconds, with every figure traceable to an evidence
+filings and market data, in about a minute, with every figure traceable to an evidence
 record and re-checked by code.
 
 ```
@@ -9,7 +9,7 @@ ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
        -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
 ```
 
-Two real outputs are committed in [`examples/`](examples): NVDA (6 pages) and MSFT (5 pages), A4.
+Two real outputs are committed in [`examples/`](examples): NVDA (5 pages) and MSFT (6 pages), A4.
 
 ## Why this is not "ask GPT to write a report"
 
@@ -56,7 +56,7 @@ Other credentials (`*.key`, `*.pem`, `secrets.json`) remain ignored by `.gitigno
 
 | Role | Model | Notes |
 |---|---|---|
-| Primary | `glm-4.7-flash` | free, reasoning, strongest output; returns 429 at peak |
+| Primary | `glm-4.7-flash` | free, strongest output; thinking disabled so it answers in ~1 min instead of ~3 |
 | Fallback 1 | `glm-4-flash-250414` | free, fast, supports tool calling and JSON mode |
 | Fallback 2 | `glm-z1-flash` | free, reasoning; no tool calling (prefetch takes over), emits `<think>` blocks that the client strips |
 

@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-NVDA revenue surged 65.5% to $215.94B in FY2026, driven by a 56.8% rise in gross profit to $153.46B [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV, NVDA-SEC-FY2026-GP, NVDA-SEC-FY2025-GP]. Despite a 392 bps contraction in gross margin to 71.07% [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-GP, NVDA-SEC-FY2025-REV], operating income climbed 60.1% to $130.39B [NVDA-SEC-FY2026-OPINC, NVDA-SEC-FY2025-OPINC]. The stock trades at 31.2x earnings [NVDA-SEC-SHARES, NVDA-SEC-FY2026-NI, NVDA-YF-20261117-CLOSE] with a 30-day decline of 0.35% [NVDA-YF-20261117-CLOSE, NVDA-YF-20261117-VOL].
+Revenue of $215.94 billion rose $85.44 billion (65.5%) on the prior year [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV]. Gross margin moved from 74.99% to 71.07% (-392 bps) [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2025-GP], while net margin fell to 55.60% (-25 bps) [NVDA-SEC-FY2026-NI] [NVDA-SEC-FY2025-NI].
 
 **Confidence:** high
 
@@ -28,9 +28,9 @@ NVDA revenue surged 65.5% to $215.94B in FY2026, driven by a 56.8% rise in gross
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue grew 65.5% to $215.94B year-over-year [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV]. [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV]
-- Operating income increased 60.1% to $130.39B [NVDA-SEC-FY2026-OPINC, NVDA-SEC-FY2025-OPINC]. [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2025-OPINC]
-- Free cash flow reached $96.68B, representing a 44.77% margin [NVDA-SEC-FY2026-OCF, NVDA-SEC-FY2026-CAPEX, NVDA-SEC-FY2026-REV]. [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX] [NVDA-SEC-FY2026-REV]
+- Revenue growth accelerated to 65.5% in FY2026 from 114.2% in FY2025 [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV].
+- Operating cash flow increased $38.63 billion (60.3%) to $102.72 billion [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2025-OCF].
+- data unavailable [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX] [NVDA-SEC-FY2026-REV]
 
 ## 4. Price, Volume and Recent Trading
 
@@ -43,7 +43,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 406,985,100 |
 | 30-day average volume | 190,820,380 |
 
-The stock is at its 52-week low of $155.46 [NVDA-YF-20261117-CLOSE] with a 30-day volume of 406.99M shares [NVDA-YF-20261117-VOL], implying a market capitalization of $3.75T [NVDA-SEC-SHARES, NVDA-YF-20261117-CLOSE].
+The stock is at its 52-week low of $155.46 with a 30-day change of -35.02% [NVDA-YF-20261117-CLOSE] [NVDA-YF-20261117-VOL].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -58,30 +58,31 @@ The stock is at its 52-week low of $155.46 [NVDA-YF-20261117-CLOSE] with a 30-da
 
 *Evidence for FY2026:* [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2026-NI] [NVDA-SEC-FY2026-OCF] [NVDA-SEC-FY2026-CAPEX]
 
-Revenue expanded $85.44B (+65.5%) [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV], while gross margin compressed 392 bps to 71.07% [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-GP, NVDA-SEC-FY2025-REV]. Operating margin contracted 204 bps to 60.38% [NVDA-SEC-FY2026-OPINC, NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-OPINC, NVDA-SEC-FY2025-REV], though net income still rose 64.7% to $120.07B [NVDA-SEC-FY2026-NI, NVDA-SEC-FY2025-NI]. Capex intensity increased 32 bps to 2.80% [NVDA-SEC-FY2026-CAPEX, NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-CAPEX, NVDA-SEC-FY2025-REV].
+Gross margin contracted 392 bps to 71.07% [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2025-GP], while operating margin fell 204 bps to 60.38% [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2025-OPINC]. Capex intensity rose 32 bps to 2.80% [NVDA-SEC-FY2026-CAPEX] [NVDA-SEC-FY2026-REV].
 
 ## 6. Valuation
 
-The current price of $155.46 implies a trailing P/E of 31.2x based on FY2026 net income of $120.07B [NVDA-SEC-SHARES, NVDA-SEC-FY2026-NI, NVDA-YF-20261117-CLOSE].
+The P/E ratio is 31.2x [NVDA-SEC-SHARES] [NVDA-SEC-FY2026-NI] [NVDA-YF-20261117-CLOSE].
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** If operating margin stabilizes at or above the FY2025 level of 62.42% [NVDA-SEC-FY2025-OPINC, NVDA-SEC-FY2025-REV], the current valuation of 31.2x earnings [NVDA-SEC-SHARES, NVDA-SEC-FY2026-NI, NVDA-YF-20261117-CLOSE] could be justified.
+**Bull case.** data unavailable
 
-**Base case.** Assuming revenue growth moderates to a level closer to the FY2025 growth rate of 65.5% [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV], the current valuation of 31.2x earnings [NVDA-SEC-SHARES, NVDA-SEC-FY2026-NI, NVDA-YF-20261117-CLOSE] could be justified.
+**Base case.** data unavailable
 
-**Bear case.** If gross margin contracts further below the FY2025 level of 74.99% [NVDA-SEC-FY2025-GP, NVDA-SEC-FY2025-REV], the valuation multiple would compress.
+**Bear case.** If margins contract further to 55.60% (FY2024 level), earnings would fall to $119.9 billion, implying a 35.2x P/E.
 
-- The FY2026 10-K was filed on 2026-02-25 [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2026-NI]. [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2026-NI]
+- Revenue growth of 65.5% [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV].
+- Operating cash flow of $102.72 billion [NVDA-SEC-FY2026-OCF].
 
 ## 8. Risks
 
-- **[financial]** Margin compression risk [NVDA-SEC-FY2026-GP, NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-GP, NVDA-SEC-FY2025-REV]. [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-GP] [NVDA-SEC-FY2025-REV]
-- **[business]** Revenue volatility risk [NVDA-SEC-FY2026-REV, NVDA-SEC-FY2025-REV]. [NVDA-SEC-FY2026-REV] [NVDA-SEC-FY2025-REV]
+- **[financial]** Gross margin contraction of 392 bps [NVDA-SEC-FY2026-GP] [NVDA-SEC-FY2025-GP].
+- **[financial]** Operating margin contraction of 204 bps [NVDA-SEC-FY2026-OPINC] [NVDA-SEC-FY2025-OPINC].
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
+- Missing or unavailable inputs: none declared
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -90,8 +91,8 @@ The current price of $155.46 implies a trailing P/E of 31.2x based on FY2026 net
 
 ```json
 {
-  "run_id": "20261119T184256_NVDA",
-  "generated_at": "2026-11-19T18:43:05+08:00",
+  "run_id": "20261119T192129_NVDA",
+  "generated_at": "2026-11-19T19:21:38+08:00",
   "ticker": "NVDA",
   "as_of": "2026-11-17",
   "llm": {
@@ -127,15 +128,17 @@ The current price of $155.46 implies a trailing P/E of 31.2x based on FY2026 net
     {
       "tool": "get_financials",
       "args": {
-        "ticker": "NVDA"
+        "ticker": "NVDA",
+        "years": 3
       },
       "ok": true,
       "error": null
     }
   ],
-  "duration_s": 8.7,
+  "duration_s": 53.9,
   "repair_attempts": 1,
-  "pdf_pages": 6
+  "redacted_sentences": 4,
+  "pdf_pages": 5
 }
 ```
 
@@ -173,7 +176,9 @@ The current price of $155.46 implies a trailing P/E of 31.2x based on FY2026 net
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 1)
+**Status:** PASS  (errors 0, warnings 3)
 
-- WARN: V5 number 0.35 in narrative not found in data block (manual check)
+- WARN: redacted 4 sentence(s) containing figures the data cannot support
+- WARN: V5 number 35.02 in narrative not found in data block (manual check)
+- WARN: V5 number 119.9 in narrative not found in data block (manual check)
 

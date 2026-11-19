@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-Microsoft reported FY2026 revenue of $331.84B, up 17.9% YoY [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]. Net income rose 31.3% to $133.75B, lifting net margin to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV]. At 28.1x P/E, the stock trades at a premium to historical averages [MSFT-YF-20261117-CLOSE] [MSFT-SEC-FY2026-NI].
+Revenue of $331.84 billion rose $50.12 billion (17.8%) on the prior year [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]. Net margin expanded 415.9 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV], while capex intensity rose 1202.8 bps to 34.9% [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV]. At 28.1x earnings, the market capitalises $133.75 billion of net income [MSFT-SEC-SHARES] [MSFT-SEC-FY2026-NI] [MSFT-YF-20261117-CLOSE].
 
 **Confidence:** high
 
@@ -28,9 +28,9 @@ Microsoft reported FY2026 revenue of $331.84B, up 17.9% YoY [MSFT-SEC-FY2026-REV
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue growth of $50.1B [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV] drove the top-line expansion.
-- Operating income grew 20.8% [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2025-OPINC], outpacing revenue growth and supporting margin expansion.
-- Capital expenditure increased 79.6% to $115.95B [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2025-CAPEX], indicating significant reinvestment.
+- Revenue growth of 17.8% in FY2026 was driven by a $50.12 billion increase in revenue [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV].
+- Operating margin expanded 115.9 bps to 46.8% [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV], while net margin expanded 415.9 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV].
+- Capex intensity rose 1202.8 bps to 34.9% [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV], indicating a shift in capital allocation.
 
 ## 4. Price, Volume and Recent Trading
 
@@ -43,7 +43,7 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | Last volume | 27,992,800 |
 | 30-day average volume | 25,067,157 |
 
-The share price of $506.24 [MSFT-YF-20261117-CLOSE] is down 0.0436 over the past 30 days [MSFT-YF-20261117-VOL], trading near the lower bound of its 52-week range of $352.83-$555.80 [MSFT-YF-20261117-CLOSE].
+The stock is trading at 28.1x trailing earnings [MSFT-SEC-SHARES] [MSFT-SEC-FY2026-NI] [MSFT-YF-20261117-CLOSE], implying a market capitalisation of $3.76 trillion [MSFT-SEC-SHARES] [MSFT-YF-20261117-CLOSE].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -58,29 +58,31 @@ The share price of $506.24 [MSFT-YF-20261117-CLOSE] is down 0.0436 over the past
 
 *Evidence for FY2026:* [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-OCF] [MSFT-SEC-FY2026-CAPEX]
 
-Gross margin contracted 88 bps to 67.94% [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV], but operating margin expanded 116 bps to 46.78% [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV], driven by operating income growth of $26.71B [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2025-OPINC]. Net margin surged 416 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV].
+Revenue growth accelerated to 17.8% in FY2026 from 14.9% in FY2025 [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]. Net margin expanded 415.9 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV], while gross margin contracted 87.9 bps to 67.9% [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV]. Operating cash flow rose $46.77 billion (34.4%) to $182.94 billion [MSFT-SEC-FY2026-OCF] [MSFT-SEC-FY2025-OCF].
 
 ## 6. Valuation
 
-The market is capitalizing earnings at 28.1x [MSFT-YF-20261117-CLOSE] [MSFT-SEC-FY2026-NI], implying a price-to-earnings multiple that is consistent with the current share price of $506.24 [MSFT-YF-20261117-CLOSE].
+At 28.1x earnings, the market is capitalising $133.75 billion of net income [MSFT-SEC-SHARES] [MSFT-SEC-FY2026-NI] [MSFT-YF-20261117-CLOSE].
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** Bull case relies on continued operating leverage; if operating margin expands further, net income would increase.
+**Bull case.** If revenue growth of 17.8% continues and net margin expands further, the market capitalisation of $3.76 trillion [MSFT-SEC-SHARES] [MSFT-YF-20261117-CLOSE] would support a higher price-to-earnings multiple.
 
-**Base case.** Base case assumes revenue growth of 17.9% and net margin of 40.3% persist.
+**Base case.** Revenue growth of 17.8% and a net margin of 40.3% [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-NI] are consistent with the current valuation of 28.1x earnings [MSFT-SEC-SHARES] [MSFT-SEC-FY2026-NI] [MSFT-YF-20261117-CLOSE].
 
-**Bear case.** Bear case assumes gross margin contracts further, pressuring operating income.
+**Bear case.** If revenue growth slows to 14.9% and net margin contracts by 87.9 bps to 67.9% [MSFT-SEC-FY2025-REV] [MSFT-SEC-FY2026-GP], the valuation of 28.1x earnings [MSFT-SEC-SHARES] [MSFT-SEC-FY2026-NI] [MSFT-YF-20261117-CLOSE] would be challenged.
 
+- Revenue growth of 17.8% in FY2026 [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV] is a key driver.
+- Net margin expansion of 415.9 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV] is a key driver.
 
 ## 8. Risks
 
-- **[financial]** High capex intensity of 34.9% [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV] could strain cash flow if revenue growth slows.
-- **[business]** Gross margin contraction of 88 bps [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV] indicates potential pricing pressure or cost structure issues.
+- **[financial]** Capex intensity rose 1202.8 bps to 34.9% [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV], which could pressure free cash flow.
+- **[financial]** Gross margin contracted 87.9 bps to 67.9% [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV], indicating potential margin pressure.
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only., No specific catalysts identified in the provided data.
+- Missing or unavailable inputs: Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only., Competitor analysis is not available in the SEC XBRL data used here; this note is quantitative and filing-based only., Management commentary is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -89,8 +91,8 @@ The market is capitalizing earnings at 28.1x [MSFT-YF-20261117-CLOSE] [MSFT-SEC-
 
 ```json
 {
-  "run_id": "20261119T184552_MSFT",
-  "generated_at": "2026-11-19T18:46:22+08:00",
+  "run_id": "20261119T192224_MSFT",
+  "generated_at": "2026-11-19T19:23:07+08:00",
   "ticker": "MSFT",
   "as_of": "2026-11-17",
   "llm": {
@@ -126,15 +128,16 @@ The market is capitalizing earnings at 28.1x [MSFT-YF-20261117-CLOSE] [MSFT-SEC-
     {
       "tool": "get_financials",
       "args": {
-        "ticker": "MSFT"
+        "ticker": "MSFT",
+        "years": 3
       },
       "ok": true,
       "error": null
     }
   ],
-  "duration_s": 156.6,
-  "repair_attempts": 1,
-  "pdf_pages": 5
+  "duration_s": 70.0,
+  "repair_attempts": 0,
+  "pdf_pages": 6
 }
 ```
 
@@ -172,8 +175,12 @@ The market is capitalizing earnings at 28.1x [MSFT-YF-20261117-CLOSE] [MSFT-SEC-
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 2)
+**Status:** PASS  (errors 0, warnings 6)
 
-- WARN: V5 number 17.9 in narrative not found in data block (manual check)
-- WARN: V5 number 17.9 in narrative not found in data block (manual check)
+- WARN: V5 number 3.76 in narrative not found in data block (manual check)
+- WARN: V5 number 87.9 in narrative not found in data block (manual check)
+- WARN: V5 number 3.76 in narrative not found in data block (manual check)
+- WARN: V5 number 87.9 in narrative not found in data block (manual check)
+- WARN: V5 number 87.9 in narrative not found in data block (manual check)
+- WARN: V8 net margin actually ROSE 416 bps (FY2025->FY2026) but the text says it declined
 
