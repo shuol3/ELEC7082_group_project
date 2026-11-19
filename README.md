@@ -9,6 +9,10 @@ ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
        -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
 ```
 
+**Working on this with someone?** Start with [`TEAM.md`](TEAM.md) - who owns which file, and the
+one rule that keeps the numbers honest. Status and open work: [`HANDOFF.md`](HANDOFF.md).
+Recording plan: [`RECORDING.md`](RECORDING.md).
+
 Two real outputs are committed in [`examples/`](examples): NVDA (5 pages) and MSFT (6 pages), A4.
 
 ## Why this is not "ask GPT to write a report"
