@@ -9,7 +9,7 @@ ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
        -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
 ```
 
-Two real outputs are committed in [`examples/`](examples): NVDA and MSFT, five A4 pages each.
+Two real outputs are committed in [`examples/`](examples): NVDA (6 pages) and MSFT (5 pages), A4.
 
 ## Why this is not "ask GPT to write a report"
 
@@ -146,7 +146,7 @@ Exit codes: `0` validation passed, `1` validation failed (the report is still wr
 
 | Status | Companies |
 |---|---|
-| Verified | NVDA, MSFT (five A4 pages each) |
+| Verified | NVDA, MSFT (6 and 5 A4 pages) |
 | Data available | AAPL, CSCO, PLTR |
 | Not supported | A-shares, Korean, Taiwanese and Tokyo listings - they do not file annual XBRL with the SEC |
 

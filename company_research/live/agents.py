@@ -656,6 +656,7 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
             break
         prev, errs = analysis, validation["errors"]
     manifest["repair_attempts"] = attempts - 1
+    manifest["duration_s"] = round(time.time() - t0, 1)   # measured at the end, not at manifest creation
     if cfg is not None:
         manifest["llm"] = cfg.describe()   # record the model that actually answered (may be a fallback)
 

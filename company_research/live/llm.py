@@ -34,6 +34,7 @@ class LLMConfig:
     temperature: float = 0.0
     timeout: int = 120
     max_tokens: int = 4096
+    retries: int = 2
     fallbacks: tuple[str, ...] = ()
     served_model: str | None = None      # the model that actually answered (may be a fallback)
 
@@ -49,7 +50,8 @@ class LLMConfig:
             model=os.environ.get("LLM_MODEL", "glm-4.7-flash"),
             temperature=float(os.environ.get("LLM_TEMPERATURE", "0")),
             timeout=int(os.environ.get("LLM_TIMEOUT", "120")),
-            max_tokens=int(os.environ.get("LLM_MAX_TOKENS", "4096")),
+            max_tokens=int(os.environ.get("LLM_MAX_TOKENS", "16384")),
+            retries=int(os.environ.get("LLM_RETRIES", "2")),
             fallbacks=tuple(m.strip() for m in fb.split(",") if m.strip()),
         )
 
@@ -103,7 +105,7 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
     last = None
     for model in cfg.chain:
         payload["model"] = model
-        for attempt in range(max_retries + 1):
+        for attempt in range(max(cfg.retries, max_retries) + 1):
             try:
                 r = requests.post(url, headers=headers, json=payload, timeout=cfg.timeout)
             except requests.RequestException as exc:
@@ -117,12 +119,21 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
                 except (KeyError, IndexError, ValueError):
                     last = LLMError("BAD_RESPONSE", f"unexpected response shape: {r.text[:200]}")
                     break
-                # Reasoning models spend budget on thinking and get truncated into invalid JSON.
-                # On truncation, double max_tokens and retry instead of passing half a JSON downstream.
-                if choice.get("finish_reason") == "length" and payload["max_tokens"] < 16384:
-                    payload["max_tokens"] = min(payload["max_tokens"] * 2, 16384)
-                    last = LLMError("TRUNCATED", f"{model}: output truncated, raised max_tokens to {payload['max_tokens']}")
+                # Reasoning models spend the budget on thinking: they come back with
+                # finish_reason=length, or with an empty content and only reasoning_content.
+                # A tool-call reply is legitimately empty, so that case is excluded.
+                content = (msg.get("content") or "").strip()
+                has_tools = bool(msg.get("tool_calls"))
+                starved = choice.get("finish_reason") == "length" or (not content and not has_tools)
+                if starved and payload["max_tokens"] < 32768:
+                    payload["max_tokens"] = min(payload["max_tokens"] * 2, 32768)
+                    last = LLMError("TRUNCATED",
+                                    f"{model}: output truncated or empty, raised max_tokens to {payload['max_tokens']}")
                     continue
+                if not content and not has_tools:
+                    last = LLMError("BAD_RESPONSE",
+                                    f"{model} returned empty content even at max_tokens={payload['max_tokens']}")
+                    break
                 cfg.served_model = model
                 return msg
             if r.status_code in (429, 500, 502, 503, 504):

@@ -20,7 +20,7 @@
 
 ## 2. Executive Summary
 
-Microsoft reported strong revenue growth of $50.1 billion (+17.9%) and significant margin expansion in FY2026, with operating margin rising 115.89 bps to 46.78% and net margin increasing 415.94 bps to 40.31% [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI]. Capex intensity surged 1,202.82 bps to 34.94%, driven by a $51.4 billion increase in capital expenditures [MSFT-SEC-FY2026-CAPEX].
+Microsoft reported FY2026 revenue of $331.84B, up 17.9% YoY [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]. Net income rose 31.3% to $133.75B, lifting net margin to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV]. At 28.1x P/E, the stock trades at a premium to historical averages [MSFT-YF-20261117-CLOSE] [MSFT-SEC-FY2026-NI].
 
 **Confidence:** high
 
@@ -28,8 +28,9 @@ Microsoft reported strong revenue growth of $50.1 billion (+17.9%) and significa
 
 Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only.
 
-- Revenue rose $50.1 billion (+17.9%) in FY2026 [MSFT-SEC-FY2026-REV, MSFT-SEC-FY2025-REV]. [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV]
-- Operating margin rose 115.89 bps to 46.78% in FY2026, reflecting continued efficiency in operations [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
+- Revenue growth of $50.1B [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2025-REV] drove the top-line expansion.
+- Operating income grew 20.8% [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2025-OPINC], outpacing revenue growth and supporting margin expansion.
+- Capital expenditure increased 79.6% to $115.95B [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2025-CAPEX], indicating significant reinvestment.
 
 ## 4. Price, Volume and Recent Trading
 
@@ -39,10 +40,10 @@ Business and industry context is not available in the SEC XBRL data used here; t
 | 52-week high | 555.80 |
 | 52-week low | 352.83 |
 | 30-day change | -4.4% |
-| Last volume | 27,914,600 |
-| 30-day average volume | 25,064,550 |
+| Last volume | 27,992,800 |
+| 30-day average volume | 25,067,157 |
 
-The stock traded at 28.1x earnings on November 17, 2026, valuing $3.76 trillion based on $133.7 billion in net income [MSFT-YF-20261117-CLOSE, MSFT-SEC-SHARES, MSFT-SEC-FY2026-NI].
+The share price of $506.24 [MSFT-YF-20261117-CLOSE] is down 0.0436 over the past 30 days [MSFT-YF-20261117-VOL], trading near the lower bound of its 52-week range of $352.83-$555.80 [MSFT-YF-20261117-CLOSE].
 
 ## 5. Financial Trends (SEC 10-K, annual)
 
@@ -57,31 +58,29 @@ The stock traded at 28.1x earnings on November 17, 2026, valuing $3.76 trillion 
 
 *Evidence for FY2026:* [MSFT-SEC-FY2026-REV] [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-OCF] [MSFT-SEC-FY2026-CAPEX]
 
-Microsoft's FY2026 operating income grew by $26.7 billion (+20.8%), outpacing revenue growth, while net income surged by $31.9 billion (+31.3%) [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-NI].
+Gross margin contracted 88 bps to 67.94% [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV], but operating margin expanded 116 bps to 46.78% [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV], driven by operating income growth of $26.71B [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2025-OPINC]. Net margin surged 416 bps to 40.3% [MSFT-SEC-FY2026-NI] [MSFT-SEC-FY2026-REV].
 
 ## 6. Valuation
 
-The trailing P/E ratio is 28.1x based on net income [MSFT-YF-20261117-CLOSE, MSFT-SEC-SHARES, MSFT-SEC-FY2026-NI].
+The market is capitalizing earnings at 28.1x [MSFT-YF-20261117-CLOSE] [MSFT-SEC-FY2026-NI], implying a price-to-earnings multiple that is consistent with the current share price of $506.24 [MSFT-YF-20261117-CLOSE].
 
 ## 7. Scenarios and Catalysts
 
-**Bull case.** data unavailable
+**Bull case.** Bull case relies on continued operating leverage; if operating margin expands further, net income would increase.
 
-**Base case.** A moderate growth path with stable margins would likely keep the stock within a 25-32x earnings multiple range.
+**Base case.** Base case assumes revenue growth of 17.9% and net margin of 40.3% persist.
 
-**Bear case.** Slowing growth or margin pressure could push the P/E below 25x, reflecting lower confidence in future earnings.
+**Bear case.** Bear case assumes gross margin contracts further, pressuring operating income.
 
-- Revenue growth of 17.9% in FY2026 suggests continued strength in the business [MSFT-SEC-FY2026-REV].
-- Operating margin expansion of 115.89 bps to 46.78% indicates improving operational efficiency [MSFT-SEC-FY2026-OPINC, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-OPINC] [MSFT-SEC-FY2026-REV]
 
 ## 8. Risks
 
-- **[financial]** Capex intensity increased 1,202.82 bps to 34.94%, which could pressure free cash flow if returns on investment do not materialize [MSFT-SEC-FY2026-CAPEX, MSFT-SEC-FY2026-REV]. [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV]
-- **[business]** Market competition could erode margins.
+- **[financial]** High capex intensity of 34.9% [MSFT-SEC-FY2026-CAPEX] [MSFT-SEC-FY2026-REV] could strain cash flow if revenue growth slows.
+- **[business]** Gross margin contraction of 88 bps [MSFT-SEC-FY2026-GP] [MSFT-SEC-FY2026-REV] indicates potential pricing pressure or cost structure issues.
 
 ## 9. Data Limitations and Method
 
-- Missing or unavailable inputs: none declared
+- Missing or unavailable inputs: Business and industry context is not available in the SEC XBRL data used here; this note is quantitative and filing-based only., No specific catalysts identified in the provided data.
 - Fundamentals are annual XBRL facts from 10-K filings only; quarterly detail and earnings-call transcripts are not included in this prototype.
 - Prices are daily closes from Yahoo Finance, not adjusted intraday quotes.
 - Ratios are recomputed deterministically in code; the LLM never computes reported figures.
@@ -90,8 +89,8 @@ The trailing P/E ratio is 28.1x based on net income [MSFT-YF-20261117-CLOSE, MSF
 
 ```json
 {
-  "run_id": "20261119T002107_MSFT",
-  "generated_at": "2026-11-19T00:21:13+08:00",
+  "run_id": "20261119T184552_MSFT",
+  "generated_at": "2026-11-19T18:46:22+08:00",
   "ticker": "MSFT",
   "as_of": "2026-11-17",
   "llm": {
@@ -133,9 +132,8 @@ The trailing P/E ratio is 28.1x based on net income [MSFT-YF-20261117-CLOSE, MSF
       "error": null
     }
   ],
-  "duration_s": 5.1,
+  "duration_s": 156.6,
   "repair_attempts": 1,
-  "redacted_sentences": 2,
   "pdf_pages": 5
 }
 ```
@@ -170,21 +168,12 @@ The trailing P/E ratio is 28.1x based on net income [MSFT-YF-20261117-CLOSE, MSF
 | MSFT-SEC-FY2023-CAPEX | SEC EDGAR 10-K | FY2023 | 2023-07-27 | capex=28107000000 (tag PaymentsToAcquirePropertyPlantAndEquipment, 10-K filed 2023-07-27) |
 | MSFT-SEC-SHARES | SEC EDGAR dei | as_of_2026-10-28 | 2026-10-28 | EntityCommonStockSharesOutstanding=7426194552 (filed 2026-10-28) |
 | MSFT-YF-20261117-CLOSE | Yahoo Finance | 2026-11-17 | 2026-11-17 | close=506.239990234375 on 2026-11-17 |
-| MSFT-YF-20261117-VOL | Yahoo Finance | 2026-11-17 | 2026-11-17 | volume=27914600.0 on 2026-11-17 |
+| MSFT-YF-20261117-VOL | Yahoo Finance | 2026-11-17 | 2026-11-17 | volume=27992800.0 on 2026-11-17 |
 
 ## 11. Automated Validation
 
-**Status:** PASS  (errors 0, warnings 11)
+**Status:** PASS  (errors 0, warnings 2)
 
-- WARN: redacted 2 sentence(s) containing figures the data cannot support
 - WARN: V5 number 17.9 in narrative not found in data block (manual check)
-- WARN: V5 number 115.89 in narrative not found in data block (manual check)
-- WARN: V5 number 415.94 in narrative not found in data block (manual check)
-- WARN: V5 number 1202.82 in narrative not found in data block (manual check)
 - WARN: V5 number 17.9 in narrative not found in data block (manual check)
-- WARN: V5 number 115.89 in narrative not found in data block (manual check)
-- WARN: V5 number 3.76 in narrative not found in data block (manual check)
-- WARN: V5 number 17.9 in narrative not found in data block (manual check)
-- WARN: V5 number 115.89 in narrative not found in data block (manual check)
-- WARN: V5 number 1202.82 in narrative not found in data block (manual check)
 

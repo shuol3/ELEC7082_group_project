@@ -9,7 +9,7 @@
 
 **Scope**
 - Companies selected from the released list: **NVDA + MSFT**
-- Both run end to end and produce a five-page A4 note each (`examples/`)
+- Both run end to end and produce an A4 note each: NVDA 6 pages, MSFT 5 pages (`examples/`)
 
 **Data layer** (`company_research/live/sources.py`)
 - SEC EDGAR companyfacts: annual 10-K / 20-F facts with accession URL, filing date and fiscal period
@@ -145,7 +145,7 @@ Re-run with `--pdf` and watch the page count.
 - [ ] `prompts/` holds all four files, the index and the transcript
 - [ ] the recording is <=10 minutes, plays, and shows a real run
 - [ ] every command in `README.md` has been typed once
-- [ ] both PDFs are at most 10 pages (currently five each)
+- [ ] both PDFs are at most 10 pages (currently 6 and 5)
 
 ---
 
