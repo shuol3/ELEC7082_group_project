@@ -1,94 +1,86 @@
-# Handoff - three teammates, eleven days
+# Handoff
 
-> Status: 2026-11-18. Deadline **11/29 23:59** (11 days).
-> Companies chosen: **NVDA + MSFT**. Read `README.md` first for how the pipeline works.
-
----
-
-## 0. The one-minute version
-
-This repository is not a scaffold: it is a working pipeline that already produces the
-deliverable. Open `examples/NVDA_2026-11-17_report.pdf` and `examples/MSFT_2026-11-17_report.pdf`
-before discussing anything else - those five-page notes are what the code makes today.
-
-What is missing is **the recording** and **report depth**, not feasibility.
+> Read `README.md` first for how the pipeline works. This page is only about what exists
+> and what does not.
 
 ---
 
-## 1. Status against the brief
+## Done
 
-| # | Requirement | Status | Note |
-|---|---|---|---|
-| 1 | Team of 2-3 (by Oct 5) | n/a | process item, not visible in the repo |
-| 2 | Pick 2-3 companies from the list | done | NVDA + MSFT |
-| 3 | Multi-step LLM agent | done | A fetch -> C compute -> D analyse -> E validate |
-| 4 | Tool / function calling | done | three tools, the model chooses |
-| 5 | Yahoo prices + SEC 10-K/10-Q + transcripts | partial | prices yes, 10-K yes, **10-Q no, transcripts no** |
-| 6 | Recent and forward-looking | partial | recent is solid; forward is still qualitative |
-| 7 | Source code + prompts | done | four prompts, plus a transcript of a real run |
-| 8 | One report per company, <=10 A4 pages | done | five pages each, asserted |
-| 9 | <=10 minute recording | **not started** | the only hard gap |
-| 10 | Submit by 11/29 23:59 | on track | |
+**Scope**
+- Companies selected from the released list: **NVDA + MSFT**
+- Both run end to end and produce a five-page A4 note each (`examples/`)
 
-Seven of ten are done or nearly done. **The recording is the one item with zero progress.**
+**Data layer** (`company_research/live/sources.py`)
+- SEC EDGAR companyfacts: annual 10-K / 20-F facts with accession URL, filing date and fiscal period
+- XBRL tag selection by newest coverage, plus a staleness guard that rejects periods over 550 days older than `as_of`
+- Yahoo Finance daily closes for price, 52-week range, volume and 30-day change
+- On-disk cache, so a run is reproducible offline
+- Point-in-time correctness: only facts filed on or before `as_of` are used
 
----
+**Tool layer** (`live/tools.py`)
+- `get_price`, `get_financials`, `calculate_ratio`
+- One envelope `{ok, data, evidence, error}`; tools never raise at the model
 
-## 2. What is already finished (do not rewrite it)
+**LLM layer** (`live/llm.py`)
+- OpenAI-compatible client, provider swap is an `.env` change
+- Model chain: `glm-4.7-flash` -> `glm-4-flash-250414` -> `glm-z1-flash`
+- Handles `<think>` blocks, truncation (`finish_reason=length`), and 429 backoff
+- Records `llm.served_by` when a fallback answers
 
-- **Data layer**: SEC companyfacts (10-K / 20-F, tag-generation aware) + Yahoo dailies, with an on-disk cache
-- **Tool layer**: `get_price` / `get_financials` / `calculate_ratio`, one envelope, never raises at the model
-- **Analysis**: JSON-mode structured output with a fixed schema
-- **Validation**: V1-V8 including one rewrite round and sentence redaction
-- **Delivery**: Markdown + A4 PDF with a page-count assertion
-- **7 tests**, including reverse cases ("a fabricated price target must be blocked")
-- **Two real reports** in `examples/`
+**Analysis and validation** (`live/agents.py`)
+- Deterministic metrics in `Decimal`; the model never computes a reported figure
+- Pre-computed `derived` block (year-over-year deltas, per-year margins, bps moves) injected into the prompt
+- V1-V8: citation existence, evidence existence, ratio recomputation, disclaimer, numeric whitelist, money/percent/bps recomputability, page cap, direction consistency
+- One rewrite round on failure, then sentence redaction as a last resort
 
----
+**Delivery** (`live/report.py`, `live/pdf.py`)
+- Eleven-section Markdown note
+- A4 PDF via headless Chrome/Edge, page count asserted at 10
 
-## 3. What is left, in priority order
+**Prompts** (`prompts/`)
+- Four files: tool agent, analyst system, output schema, repair instruction
+- Index with per-file versions
+- `00_prompt_transcript.md`: the exact messages a model received in one real run
 
-| Priority | Task | Est. | Why it matters |
-|---|---|---|---|
-| **P0** | Recording: script -> screen capture -> edit | 5h | a hard deliverable, zero progress |
-| P1 | 10-K narrative excerpts (risk factors / MD&A) | 6h | the only real lever on coverage: sections 3 and 8 are thin |
-| P1 | Forward-looking rewrite (drive scenarios off capex and revenue trends, still no price targets) | 2h | currently the weakest section |
-| P2 | 10-Q quarterly data | 4h | sharper "recent" view |
-| P2 | Peer valuation | 4h | section 6 has a single P/E |
-
-Eleven days x 3 people is roughly 45-60 person-hours; P0 + P1 is 13h. **Do not start P2 before P0 is done.**
-
----
-
-## 4. Division of labour
-
-| Role | Owns | Files | Deliverable |
-|---|---|---|---|
-| **A - data and tools** | 10-K narrative, 10-Q, peer valuation | `live/sources.py`, `live/tools.py` | one new tool; sections 3 and 6 stop saying "data unavailable" |
-| **B - LLM and analysis** | forward-looking, tone, validation tuning | `prompts/`, `live/agents.py` | forward section backed by data; lower V8 false-positive rate |
-| **C - report and delivery** | recording, layout, submission bundle | `live/report.py`, `live/pdf.py`, `run_batch.py` | a <=10 min recording and the final package |
-
-**Interface discipline**
-
-- `models.py` is the shared contract. Changing it affects everyone - announce it first.
-- `validate_live` is the shared gate. Whoever changes code runs the tests; all 7 must stay green.
-- Add features inside `live/` submodules. **Do not change the CLI argument names** - the
-  recording script will use the current commands verbatim.
+**Repository**
+- 7 tests, all green
+- Two real reports committed in `examples/`
+- Entirely in English
+- `.env` committed on purpose (free-tier key shared by the team)
 
 ---
 
-## 5. First day
+## Remaining
+
+**Recording - the only hard deliverable with no progress**
+- <=10 minutes, shows a real run, explains the framework and method rather than reading the report
+
+**Report depth**
+- 10-K narrative excerpts (risk factors, MD&A): sections 3 and 8 currently say "data unavailable"
+- Forward-looking rewrite: drive scenarios off capex and revenue trends, still no price targets
+
+**Coverage**
+- 10-Q quarterly data, to sharpen the "recent" view
+- Peer valuation table, so section 6 is more than one P/E
+
+**Optional**
+- Tune V8 to reduce false positives on multi-year sentences
+
+---
+
+## How to run it
 
 ```bash
 pip install -r requirements.txt
-python check_api.py                                                   # three [OK] lines
-python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm # no quota spent
-python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf      # real run
+python check_api.py                                                    # three [OK] lines
+python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
+python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --pdf
 ```
 
-Open `outputs/NVDA/NVDA_2026-11-17_report.pdf` and compare it with `examples/`.
+No quota to spend: add `--mock-llm`. It keeps real data and swaps only the narrative.
 
-**Running the tests without pytest:**
+Tests without pytest:
 
 ```bash
 python -c "
@@ -104,113 +96,58 @@ print(ok, 'passed', fail, 'failed')"
 
 ---
 
-## 6. Traps and red lines (all of these actually happened)
+## Traps
 
-### 0. Do not "restore" what was deleted
+**Do not restore the removed parallel pipeline.** `analysis.py`, `metrics.py`, `pipeline.py`,
+`report.py`, `sources.py`, `validation.py` at package root, `fixtures/` and `test_prototype.py`
+belonged to the deleted `--source fixture` path. One pipeline, one place to look.
 
-A simplification pass on 11/18 removed the second, parallel pipeline. Do not bring it back:
+**Never pick "the first XBRL tag that has data".** NVDA's old revenue tag stops at FY2022; taking
+the first match published a four-year-old year as current with validation fully green. Selection is
+by newest coverage, and `STALE` guards the rest.
 
-| Removed | Why |
-|---|---|
-| `analysis.py`, `metrics.py`, `pipeline.py`, `report.py`, `sources.py`, `validation.py` at package root | only used by the removed `--source fixture` path; two pipelines makes teammates edit the wrong file |
-| `fixtures/` | fake data; real data takes 30 seconds |
-| `test_prototype.py` (3 tests) | it tested the removed path |
-| `--source` flag | one pipeline now, no mode to choose |
-| `*_report.html` next to the PDF | intermediate artefact, deleted after rendering |
+**No price targets.** The first draft wrote "could reach $400"; V6 blocked it. That is the design.
+Scenarios describe conditions, never price levels.
 
-Offline capability is not lost: `--mock-llm` still uses real data and only swaps the narrative.
+**The page cap is hard.** Ten A4 pages. V7 counts and fails above it.
 
-### 1. Never pick "the first XBRL tag that has data"
+**Redaction shortens the report.** Unverifiable sentences are deleted and counted in
+`redacted_sentences`; that keeps accuracy high and thins the forward-looking part.
 
-NVDA's `RevenueFromContractWithCustomer...` stops at FY2022; recent years use `Revenues`.
-An earlier version took the first tag with data and **published a four-year-old fiscal year as
-current, with validation fully green**. The code now picks the tag with the newest coverage and a
-`STALE` guard rejects periods older than 550 days. Do not undo this.
+**The key is shared on purpose.** `.env` is committed because the account holds free quota only.
+Do not paste it into slides or tickets; rotate in the console if abused.
 
-### 2. No price targets
-
-The first model draft wrote "could reach $400"; V6 blocked it. That is the design, not a false positive.
-Scenarios describe conditions ("if gross margin holds while capex grows..."), never price levels.
-
-### 3. The page cap is hard
-
-Ten A4 pages maximum. V7 counts pages and fails above it. Adding material means removing material.
-
-### 4. Redaction shortens the report
-
-When validation fails, sentences carrying unverifiable figures are deleted (the count is recorded in
-the manifest as `redacted_sentences`). That keeps accuracy high and **makes the forward-looking part
-thinner** - which is exactly what P1 is for.
-
-### 5. The key is shared on purpose
-
-`.env` is committed: the account has free quota and no balance. Do not paste the key into slides,
-issue trackers or screenshots. If it gets abused, rotate it in the console and update `.env`.
-
-### 6. Environment
-
-- No LibreOffice needed; PDF depends on **Chrome or Edge** headless.
-- Inside a restricted sandbox Chrome cannot start (it needs named pipes). A normal terminal is fine.
-- Without a browser, `--pdf` degrades to a warning and the Markdown is still written.
-- `glm-4.7-flash` is rate limited at peak; the fallback chain usually answers, and the manifest
-  records `served_by`.
+**PDF needs a browser.** Chrome or Edge headless. Inside a restricted sandbox Chrome cannot start
+(it needs named pipes). Without a browser, `--pdf` degrades to a warning and the Markdown is
+still written. `glm-4.7-flash` is rate limited at peak; check `served_by`.
 
 ---
 
-## 7. How to extend
+## Extending
 
-### Another company
+**Another company** - change `--tickers`, but first confirm it files a 10-K or 20-F.
+`NO_DATA` means no annual XBRL (A-shares, Korean, Taiwanese and Tokyo listings, or quarterly-only
+filers). Supporting Asia needs a new adapter in `live/sources.py` producing the same `Evidence`.
 
-Change `--tickers`. First confirm it files a 10-K or 20-F:
+**A new tool** - add the spec to `SPECS` in `live/tools.py`, implement it in `Toolbox` returning
+`{ok, data, evidence, error}`, then mention it in `prompts/10_tool_agent.md`.
 
-```bash
-python -m company_research --ticker PLTR --as-of 2026-11-17 --mock-llm
-```
-
-`NO_DATA` means no annual XBRL - A-shares, Korean, Taiwanese and Tokyo listings, or filers that
-report only quarterly. Supporting Asia needs a new adapter in `live/sources.py` producing the same
-`Evidence` objects; budget 6-8 hours and do not start it inside 11 days.
-
-### A new tool
-
-1. Add the function spec to `SPECS` in `live/tools.py`
-2. Implement it in `Toolbox`, returning `{ok, data, evidence, error}`
-3. Tell the model when to use it in `prompts/10_tool_agent.md`
-
-### Report layout
-
-`live/report.py` owns the content structure; the `CSS` block in `live/pdf.py` owns the layout
-(A4, type sizes, table borders). Re-run with `--pdf` and watch the page count afterwards.
+**Layout** - `live/report.py` owns structure, the `CSS` block in `live/pdf.py` owns the page.
+Re-run with `--pdf` and watch the page count.
 
 ---
 
-## 8. Submission checklist
+## Before submitting
 
-- [ ] `examples/` holds the **latest** two reports (re-run and overwrite)
+- [ ] `examples/` holds the latest two reports
 - [ ] 7 tests green
 - [ ] `git status` shows no `outputs/`, no `cache/`
-- [ ] `prompts/` holds all four files plus the index and the transcript
+- [ ] `prompts/` holds all four files, the index and the transcript
 - [ ] the recording is <=10 minutes, plays, and shows a real run
-- [ ] every command in `README.md` has actually been typed once
+- [ ] every command in `README.md` has been typed once
 - [ ] both PDFs are at most 10 pages (currently five each)
 
 ---
 
-## 9. Ten-second reference
-
-| I want to... | Command |
-|---|---|
-| run one company | `python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf` |
-| run two | `python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --pdf` |
-| spend no quota | add `--mock-llm` |
-| check the key | `python check_api.py` |
-| see output | `outputs/<TICKER>/` |
-| see samples | `examples/` |
-
----
-
-## 10. One sentence
-
-> The data is real (SEC + Yahoo), the arithmetic is ours, and the model only explains.
-> If it tries to invent a number, the code stops it. The next eleven days are about the
-> recording and report depth, not about rewriting.
+> The data is real, the arithmetic is ours, the model only explains. If it invents a number,
+> the code stops it. What is left is the recording and report depth, not a rewrite.
