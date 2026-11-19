@@ -1,5 +1,7 @@
 # Recording plan
 
+Owner: **Man Leong Szeto**. Plan and shot list only; the run itself lives in `README.md`.
+
 <=10 minutes. The brief asks for the **framework and method** - how the LLM analyses the data
 it fetched - not a reading of the two company reports.
 
@@ -22,7 +24,7 @@ it fetched - not a reading of the two company reports.
    them from the raw evidence and rejects a mismatch above 1e-6.
 3. **It caught the model inventing a price target.** The first draft wrote "could reach $400";
    V6 rejected any dollar figure that cannot be derived from the data, and the model rewrote
-   the sentence. **This is the strongest 30 seconds you have** - it proves this is not a
+   the sentence. **This is the strongest 30 seconds in the whole recording** - it proves this is not a
    GPT wrapper.
 
 ## Fallbacks
@@ -36,7 +38,7 @@ it fetched - not a reading of the two company reports.
 
 Record the live run once beforehand anyway. Editing is easier than retrying.
 
-## Before you hit record
+## Before recording
 
 - [ ] `python check_api.py` shows three `[OK]`
 - [ ] terminal font large enough for 1080p

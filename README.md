@@ -9,8 +9,8 @@ ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
        -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
 ```
 
-**Working on this with someone?** Start with [`TEAM.md`](TEAM.md) - who owns which file, and the
-one rule that keeps the numbers honest. Status and open work: [`HANDOFF.md`](HANDOFF.md).
+**Working as a team?** Start with [`TEAM.md`](TEAM.md) - Shuo Li owns the pipeline and the numbers,
+Qianyi Gao the report text, Man Leong Szeto the recording. Status and open work: [`HANDOFF.md`](HANDOFF.md).
 Recording plan: [`RECORDING.md`](RECORDING.md).
 
 Two real outputs are committed in [`examples/`](examples): NVDA (5 pages) and MSFT (6 pages), A4.
@@ -51,7 +51,7 @@ for a deterministic template, so the whole chain can be demonstrated offline.
 ### About the shared API key
 
 `.env` is **committed on purpose**. The account behind it has no balance, only free quota,
-so sharing one key is cheaper than making every teammate register. If the key gets abused,
+so sharing one key is cheaper than making each team member register. If the key gets abused,
 rotate it in the provider console and update `.env` - no code change is needed.
 
 Other credentials (`*.key`, `*.pem`, `secrets.json`) remain ignored by `.gitignore`.

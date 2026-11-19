@@ -1,6 +1,6 @@
 # MSFT - fact sheet
 
-Data cut-off 2026-11-17. Latest filing: FY2026 annual report. Every figure below is already in `examples/MSFT_2026-11-17_report.md` and carries an evidence id.
+Data cut-off 2026-11-17. Latest filing: FY2026 annual report. Prepared by Shuo Li for Qianyi Gao. Every figure below is already in `examples/MSFT_2026-11-17_report.md` and carries an evidence id.
 
 ## The numbers (cite these; do not retype them)
 
@@ -23,7 +23,7 @@ Data cut-off 2026-11-17. Latest filing: FY2026 annual report. Every figure below
 - The gap between gross and operating margin is 21.2pp: that is the cost base (R&D, sales, G&A). If margin is the topic, this is where the argument lives.
 - Capex intensity is 34.94% here against 2.8% at NVDA. This company buys capacity; the two reports are the two ends of the same AI capex cycle.
 
-## What you can and cannot write
+## What can and cannot be written
 
 | Can | Cannot |
 |---|---|
@@ -31,15 +31,15 @@ Data cut-off 2026-11-17. Latest filing: FY2026 annual report. Every figure below
 | Arithmetic on those numbers (deltas, ratios, bps) | A price target, a target range, or a forecast level |
 | Quotes from the 10-K, with the SEC link and item number | A business description from general knowledge |
 
-Need a number that is not here? Ask - the pipeline has to produce it, otherwise it cannot be verified.
+Need a number that is not here? Ask Shuo Li - the pipeline has to produce it, otherwise it cannot be verified.
 
 ## Where to put what
 
 | Section | Source |
 |---|---|
-| 2. Company and industry | 10-K Item 1 (your own quotes) |
+| 2. Company and industry | 10-K Item 1 (quotes pulled by hand from the filing) |
 | 4. Price and volume | the table above |
 | 5. Financial trends | the table above + 10-K Item 7 MD&A for the *why* |
-| 6. Valuation | P/E above; peers if you add them |
+| 6. Valuation | P/E above; peers only if Shuo Li adds them to the data |
 | 7. Scenarios | the 'interesting' bullets, extended with stated assumptions |
-| 8. Risks | 10-K Item 1A (your own quotes) |
+| 8. Risks | 10-K Item 1A (quotes pulled by hand from the filing) |
