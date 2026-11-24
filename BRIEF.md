@@ -1,3 +1,9 @@
+> **Superseded in part (2026-11-25).** The pipeline's primary output is now a frozen materials
+> bundle under `materials/`, not a report: see [`docs/MATERIALS_SCHEMA.md`](docs/MATERIALS_SCHEMA.md)
+> and run `python -m company_research --ticker NVDA --as-of 2026-11-17`. The requirements and
+> the "what the course expects" sections below are still accurate; the "what exists" section
+> describes the pre-materials state and the legacy `--legacy-report` path.
+
 # Project brief (read this first, ~900 words)
 
 One-page context for an agent or a new contributor. Everything below is verifiable in this repo
