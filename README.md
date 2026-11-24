@@ -9,6 +9,8 @@ ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
        -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
 ```
 
+**New here, or an agent picking this up cold?** Read [`BRIEF.md`](BRIEF.md) - requirements, current state, known debt and the ranked remaining work, in one page.
+
 **Working as a team?** Start with [`TEAM.md`](TEAM.md) - Shuo Li owns the pipeline and the numbers,
 Qianyi Gao the report text, Man Leong Szeto the recording. Status and open work: [`HANDOFF.md`](HANDOFF.md).
 Recording plan: [`RECORDING.md`](RECORDING.md).
