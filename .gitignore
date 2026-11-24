@@ -1,9 +1,9 @@
 # ---------------------------------------------------------------------------
 # Credentials
 # ---------------------------------------------------------------------------
-# NOTE: `.env` is committed to this repository on purpose (see README, "About the
-# shared API key"). It holds a free-tier key with no balance on the account.
-# Everything else stays out:
+# `.env` was tracked during development and is now untracked: the key it holds has been
+# in git history, so it must be rotated. Only the template is committed.
+.env
 .env.*
 !.env.example
 *.key
@@ -76,3 +76,6 @@ _work/
 ._*/
 _test/
 _scratch/
+
+# local task brief (not project content)
+AGENT_IMPLEMENTATION_PROMPT.md

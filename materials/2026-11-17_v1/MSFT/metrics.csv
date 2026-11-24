@@ -1,0 +1,29 @@
+metric,period_type,period,value,unit,formula,evidence_ids
+revenue_growth,annual,FY2026,0.177887,ratio,(revenue_t - revenue_t-1) / revenue_t-1,MSFT-SEC-FY2026-REV;MSFT-SEC-FY2025-REV
+gross_margin,annual,FY2026,0.679441,ratio,gross profit / revenue,MSFT-SEC-FY2026-GP;MSFT-SEC-FY2026-REV
+operating_margin,annual,FY2026,0.467808,ratio,operating income / revenue,MSFT-SEC-FY2026-OPINC;MSFT-SEC-FY2026-REV
+net_margin,annual,FY2026,0.403054,ratio,net income / revenue,MSFT-SEC-FY2026-NI;MSFT-SEC-FY2026-REV
+capex_intensity,annual,FY2026,0.349410,ratio,capital expenditure / revenue,MSFT-SEC-FY2026-CAPEX;MSFT-SEC-FY2026-REV
+free_cash_flow,annual,FY2026,66987000000.000000,USD,operating cash flow - capex,MSFT-SEC-FY2026-OCF;MSFT-SEC-FY2026-CAPEX
+fcf_margin,annual,FY2026,0.201866,ratio,free cash flow / revenue,MSFT-SEC-FY2026-OCF;MSFT-SEC-FY2026-CAPEX;MSFT-SEC-FY2026-REV
+market_cap,annual,2026-11-17,3759436657483.048828,USD,price x shares outstanding,MSFT-SEC-SHARES;MSFT-YF-20261117-CLOSE
+pe_fy,annual,FY2026,28.108148,ratio,market cap / latest fiscal-year net income,MSFT-SEC-SHARES;MSFT-SEC-FY2026-NI;MSFT-YF-20261117-CLOSE
+pe_ttm,ttm,TTM,26.357781,ratio,market cap / trailing twelve months net income,MSFT-SEC-SHARES;MSFT-YF-20261117-CLOSE
+revenue,annual,FY2026Q4,90007000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-REV;MSFT-SEC-FY20269M-REV
+gross profit,annual,FY2026Q4,60482000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-GP;MSFT-SEC-FY20269M-GP
+operating income,annual,FY2026Q4,40603000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-OPINC;MSFT-SEC-FY20269M-OPINC
+net income,annual,FY2026Q4,35766000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-NI;MSFT-SEC-FY20269M-NI
+operating cash flow,annual,FY2026Q4,55441000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-OCF;MSFT-SEC-FY20269M-OCF
+capex,annual,FY2026Q4,35802000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2026-CAPEX;MSFT-SEC-FY20269M-CAPEX
+revenue,annual,FY2025Q4,76441000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-REV;MSFT-SEC-FY20259M-REV
+gross profit,annual,FY2025Q4,52427000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-GP;MSFT-SEC-FY20259M-GP
+operating income,annual,FY2025Q4,34323000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-OPINC;MSFT-SEC-FY20259M-OPINC
+net income,annual,FY2025Q4,27233000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-NI;MSFT-SEC-FY20259M-NI
+operating cash flow,annual,FY2025Q4,42647000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-OCF;MSFT-SEC-FY20259M-OCF
+capex,annual,FY2025Q4,17079000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-CAPEX;MSFT-SEC-FY20259M-CAPEX
+capex,ttm,TTM,135921000000.000000,USD,sum of the last four quarters,
+net income,ttm,TTM,142631000000.000000,USD,sum of the last four quarters,
+revenue,ttm,TTM,346445000000.000000,USD,sum of the last four quarters,
+operating income,ttm,TTM,163191000000.000000,USD,sum of the last four quarters,
+gross profit,ttm,TTM,234394000000.000000,USD,sum of the last four quarters,
+operating cash flow,ttm,TTM,195878000000.000000,USD,sum of the last four quarters,

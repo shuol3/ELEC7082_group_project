@@ -58,7 +58,7 @@ def _ratio(name, num, den, period, formula, eids, unit="ratio") -> Metric:
     return Metric(name, n / dn, unit, period, formula, eids)
 
 
-def compute_metrics(sec, price) -> list[Metric]:
+def compute_metrics(sec, price, quarters=None) -> list[Metric]:
     cur, prev = sec.periods[0], sec.periods[1]
     p, q = cur["period"], prev["period"]
     e = lambda slot, k: slot.get(f"{k}__eid")
@@ -86,8 +86,16 @@ def compute_metrics(sec, price) -> list[Metric]:
         mc = _d(price.price) * _d(sec.shares_outstanding)
         out.append(Metric("market_cap", mc, "USD", price.as_of_used, "price x shares outstanding",
                           tuple(x for x in (sec.shares_evidence_id, price.evidence[0].evidence_id) if x), "available"))
-        out.append(_ratio("pe_ttm", mc, cur.get("net_income"), p, "market cap / net income",
+        # A fiscal-year multiple is not a trailing multiple. Name it for what it is, and only
+        # call it TTM when four consecutive quarters actually exist.
+        out.append(_ratio("pe_fy", mc, cur.get("net_income"), p,
+                          "market cap / latest fiscal-year net income",
                           [sec.shares_evidence_id, e(cur, "net_income"), price.evidence[0].evidence_id]))
+        ttm_ni = getattr(quarters, "ttm", {}).get("net_income") if quarters else None
+        if ttm_ni:
+            out.append(_ratio("pe_ttm", mc, ttm_ni, "TTM",
+                              "market cap / trailing twelve months net income",
+                              [sec.shares_evidence_id, price.evidence[0].evidence_id]))
     return out
 
 
@@ -253,7 +261,7 @@ def _margins(slot: dict) -> dict[str, float]:
             if isinstance(slot.get(k), (int, float))}
 
 
-def _bounds(sec, price, metrics):
+def _bounds(sec, price, metrics, quarters=None):
     """The three whitelists: money, percentages, basis points.
 
     Three kinds of number are allowed:
@@ -302,6 +310,68 @@ def _bounds(sec, price, metrics):
            if m.unit == "ratio" and m.value is not None and abs(float(m.value)) < 10]
     pct |= {v * 100 for v in pre}
 
+    # quarterly series: every reported value, every within-period ratio, and the
+    # quarter-over-quarter moves. Bounded by what the filings actually contain.
+    if quarters is not None:
+        series = list(getattr(quarters, "single", []) or [])
+        ttm = getattr(quarters, "ttm", {}) or {}
+        ytd = list(getattr(quarters, "ytd", []) or [])
+
+        for q_ in series:
+            for v in getattr(q_, "values", {}).values():
+                if isinstance(v, (int, float)):
+                    money.add(float(v))
+        for v in ttm.values():
+            if isinstance(v, (int, float)):
+                money.add(float(v))
+        for row in ytd:
+            for v in (row.get("values") or {}).values():
+                if isinstance(v, (int, float)):
+                    money.add(float(v))
+
+        def margin_row(vals):
+            rev = vals.get("revenue")
+            if not rev:
+                return {}
+            return {k: vals[k] / rev for k in
+                    ("gross_profit", "operating_income", "net_income", "capex") if vals.get(k)}
+
+        q_rows = [margin_row(getattr(q_, "values", {}) or {}) for q_ in series]
+        for row in q_rows:
+            pct.update(row.values())
+            pct.update({v * 100 for v in row.values()})
+        for newer, older in zip(q_rows[:-1], q_rows[1:]):
+            for k, v in newer.items():
+                if k in older:
+                    bps.add(abs(v - older[k]) * 10000)
+                    pct.add(abs(v - older[k]) * 100)
+
+        ttm_row = margin_row(ttm)
+        pct.update(ttm_row.values())
+        pct.update({v * 100 for v in ttm_row.values()})
+
+        # year-over-year growth: same span, one year apart
+        for span in ("H1", "9M"):
+            rows = [r for r in ytd if r.get("span") == span]
+            for a, b in zip(rows[:-1], rows[1:]):
+                for k in ("revenue", "operating_income", "net_income"):
+                    va, vb = (a.get("values") or {}).get(k), (b.get("values") or {}).get(k)
+                    if va and vb:
+                        g = (va - vb) / vb * 100
+                        pct.update({g, abs(g)})
+                ra, rb = margin_row(a.get("values") or {}), margin_row(b.get("values") or {})
+                for k, v in ra.items():
+                    if k in rb:
+                        bps.add(abs(v - rb[k]) * 10000)
+
+        # quarter over quarter and year over year growth inside the single series
+        for i in range(len(series) - 1):
+            a, b = series[i].values, series[i + 1].values
+            for k in ("revenue", "operating_income", "net_income"):
+                if a.get(k) and b.get(k):
+                    g = (a[k] - b[k]) / b[k] * 100
+                    pct.update({g, abs(g)})
+
     # price and market cap
     money |= {float(v) for v in (price.price, price.high_52w, price.low_52w) if v}
     if price.change_30d is not None:
@@ -339,12 +409,12 @@ def _sentence_supported(sentence: str, money, pct, bps, unit_scale) -> bool:
     return True
 
 
-def redact(analysis, sec, price, metrics):
+def redact(analysis, sec, price, metrics, quarters=None):
     """Last line of defence: delete sentences carrying unverified figures.
 
     Better to say one sentence less than to ship a fabricated number.
     """
-    money, pct, bps, unit_scale = _bounds(sec, price, metrics)
+    money, pct, bps, unit_scale = _bounds(sec, price, metrics, quarters)
     removed = [0]
 
     def fix(text: str) -> str:
@@ -373,7 +443,7 @@ def redact(analysis, sec, price, metrics):
     return walk(analysis), removed[0]
 
 
-def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
+def validate_live(sec, price, metrics, analysis: dict, text: str, quarters=None) -> dict:
     errors: list[str] = []
     warnings: list[str] = []
     ids = {ev.evidence_id: ev.value for ev in sec.evidence + price.evidence}
@@ -455,7 +525,7 @@ def validate_live(sec, price, metrics, analysis: dict, text: str) -> dict:
             warnings.append(f"V5 number {s} in narrative not found in data block (manual check)")
 
     # V6 money / percentages / bps must fall inside {reported} U {recomputable}
-    allowed_money, allowed_pct, allowed_bps, unit_scale = _bounds(sec, price, metrics)
+    allowed_money, allowed_pct, allowed_bps, unit_scale = _bounds(sec, price, metrics, quarters)
 
     for mo in re.finditer(r"\$\s?([\d,]+(?:\.\d+)?)\s?([TBM])?", text):
         base = float(mo.group(1).replace(",", ""))
@@ -707,3 +777,58 @@ def run(ticker: str, as_of: str, out_dir: Path | str | None = None,
                     for m in metrics],
     }, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return RunResult(report_path, json_path, validation, manifest, pdf_path)
+
+
+# ------------------------------------------------------------------ materials analysis
+
+
+def _mock_claims(ticker, box, metrics, excerpts) -> dict:
+    """Deterministic stand-in: one claim per headline metric, so the pipeline can run offline."""
+    claims = []
+    for m in metrics[:6]:
+        if m.value is None:
+            continue
+        val = f"{float(m.value) * 100:.2f}%" if m.unit == "ratio" else f"{float(m.value):,.0f}"
+        claims.append({"text": f"{m.name} {m.period} is {val}.",
+                       "type": "fact", "evidence": list(m.evidence_ids), "confidence": "high"})
+    for e in excerpts[:2]:
+        claims.append({"text": e["text"][:240], "type": "fact", "evidence": [], "confidence": "low"})
+    return {"claims": claims, "scenarios": {}, "catalysts": [], "missing_data": []}
+
+
+def analyze_materials(cfg, ticker, as_of, box, metrics, quarters, excerpts, allowed_ids,
+                      mock: bool = False, capture: dict | None = None) -> dict:
+    if mock:
+        return _mock_claims(ticker, box, metrics, excerpts)
+
+    block = _data_block(ticker, as_of, box, metrics)
+    if quarters is not None:
+        block["quarters"] = {
+            "single": [q.as_dict() for q in quarters.single],
+            "ttm": quarters.ttm,
+            "ytd": quarters.ytd[:6],
+            "note": "single quarters and YTD are separate series; never add them together",
+        }
+    block["filing_excerpts"] = [
+        {"evidence_id": f"{ticker.upper()}-SEC-{box._sec.periods[0]['period_end'][:4]}-10K-{e['item']}-{i:02d}",
+         "item": e["item"], "title": e["title"], "locator": e["locator"], "text": e["text"]}
+        for i, e in enumerate(excerpts, 1)
+    ]
+    block["provided_evidence_ids"] = sorted(allowed_ids)
+
+    user = ("DATA BLOCK (authoritative - every number you may use is here):\n"
+            + json.dumps(block, indent=2, default=str)
+            + "\n\nReturn JSON with exactly these keys:\n" + _read_prompt("30_output_schema.md"))
+    msgs = [{"role": "system", "content": _read_prompt("20_analyst_system.md")},
+            {"role": "user", "content": user}]
+    if capture is not None:
+        capture["messages"] = msgs
+    try:
+        msg = llm.chat(cfg, msgs, response_format={"type": "json_object"})
+    except llm.LLMError as exc:
+        if exc.code != "BAD_REQUEST":
+            raise
+        msg = llm.chat(cfg, msgs)
+    if capture is not None:
+        capture["response"] = msg.get("content", "")
+    return _clean_citations(llm.parse_json_content(msg.get("content", "")))

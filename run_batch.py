@@ -1,25 +1,26 @@
-"""Run several companies and print a summary table.
+"""Build a materials bundle for several companies and print a summary table.
 
-    python run_batch.py --tickers AAPL,MSFT,NVDA --as-of 2026-11-05
-    python run_batch.py --tickers AAPL,MSFT --as-of 2026-11-05 --mock-llm
+    python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17
+    python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --mock-llm
 
-This is the starting point for the multi-company milestone: change --tickers and go.
+Each company lands in materials/<as_of>_<version>/<TICKER>/; a frozen version is never
+overwritten, so a re-run needs a new --version.
 """
 
 import argparse
 import time
 from pathlib import Path
 
-from company_research.live import agents, llm, sources
+from company_research.live import llm, pipeline, sources
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Run the research agent over several tickers")
-    ap.add_argument("--tickers", required=True, help="comma separated, e.g. AAPL,MSFT")
+    ap = argparse.ArgumentParser(description="Build materials bundles for several tickers")
+    ap.add_argument("--tickers", required=True, help="comma separated, e.g. NVDA,MSFT")
     ap.add_argument("--as-of", required=True, dest="as_of", help="data cut-off date, YYYY-MM-DD")
-    ap.add_argument("--out-dir", default="outputs", help="output root directory")
-    ap.add_argument("--mock-llm", action="store_true", help="use the deterministic template instead of the LLM")
-    ap.add_argument("--pdf", action="store_true", help="also render A4 PDFs and check the 10-page cap")
+    ap.add_argument("--out-dir", default="materials", help="materials root")
+    ap.add_argument("--version", default="v1", help="material version directory")
+    ap.add_argument("--mock-llm", action="store_true", help="deterministic claims, no quota spent")
     args = ap.parse_args()
 
     llm.load_dotenv(".env")
@@ -30,35 +31,34 @@ def main() -> int:
     for ticker in tickers:
         t0 = time.time()
         try:
-            result = agents.run(ticker, args.as_of, out_root / ticker,
-                                mock=args.mock_llm, make_pdf=args.pdf)
-            v = result.validation
-            rows.append({
-                "ticker": ticker,
-                "status": "PASS" if v["ok"] else "FAIL",
-                "secs": round(time.time() - t0, 1),
-                "repair": result.manifest.get("repair_attempts", 0),
-                "redacted": result.manifest.get("redacted_sentences", 0),
-                "pages": result.manifest.get("pdf_pages", "-"),
-                "errors": len(v["errors"]),
-                "cmd": str(result.report_path),
-            })
+            bundle, outdir = pipeline.run(ticker, args.as_of, out_root,
+                                          mock=args.mock_llm, version=args.version)
+            v = bundle.validation
+            rows.append({"ticker": ticker, "status": "PASS" if v["ok"] else "FAIL",
+                         "secs": round(time.time() - t0, 1),
+                         "facts": len(bundle.facts), "claims": len(bundle.claims),
+                         "excerpts": len(bundle.excerpts), "errors": len(v["errors"]),
+                         "note": ""})
+        except FileExistsError:
+            rows.append({"ticker": ticker, "status": "FROZEN", "secs": round(time.time() - t0, 1),
+                         "facts": "-", "claims": "-", "excerpts": "-", "errors": "-",
+                         "note": f"{args.as_of}_{args.version} already exists"})
         except (sources.SourceError, llm.LLMError, RuntimeError) as exc:
             rows.append({"ticker": ticker, "status": "ERROR", "secs": round(time.time() - t0, 1),
-                         "repair": "-", "redacted": "-", "pages": "-", "errors": "-",
-                         "cmd": str(exc)[:70]})
+                         "facts": "-", "claims": "-", "excerpts": "-", "errors": "-",
+                         "note": str(exc)[:60]})
 
     w = max(len(r["ticker"]) for r in rows)
-    print(f"\n{'TICKER':<{w}}  {'STATUS':<6} {'SECS':>6} {'REPAIR':>7} {'REDACT':>7} {'PAGES':>6} {'ERRORS':>7}  NOTE")
-    print("-" * (w + 53))
+    print(f"\n{'TICKER':<{w}}  {'STATUS':<7} {'SECS':>6} {'FACTS':>6} {'CLAIMS':>7} "
+          f"{'EXCERPTS':>9} {'ERRORS':>7}  NOTE")
+    print("-" * (w + 55))
     for r in rows:
-        print(f"{r['ticker']:<{w}}  {r['status']:<6} {r['secs']:>6} {str(r['repair']):>7} "
-              f"{str(r['redacted']):>7} {str(r['pages']):>6} {str(r['errors']):>7}  "
-              f"{r['cmd'] if r['status'] != 'PASS' else ''}")
+        print(f"{r['ticker']:<{w}}  {r['status']:<7} {r['secs']:>6} {str(r['facts']):>6} "
+              f"{str(r['claims']):>7} {str(r['excerpts']):>9} {str(r['errors']):>7}  {r['note']}")
 
     ok = sum(1 for r in rows if r["status"] == "PASS")
-    print(f"\n{ok}/{len(rows)} passed in {round(time.time() - t_all, 1)}s")
-    print("Note: REPAIR = rewrite rounds; REDACT = sentences dropped as unverifiable (both are normal self-healing)")
+    print(f"\n{ok}/{len(rows)} bundles built in {round(time.time() - t_all, 1)}s")
+    print(f"materials root: {out_root / (args.as_of + '_' + args.version)}")
     return 0 if ok == len(rows) else 1
 
 

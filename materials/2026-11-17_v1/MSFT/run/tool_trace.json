@@ -1,0 +1,21 @@
+{
+  "tool_calls": [
+    {
+      "tool": "get_price",
+      "args": {
+        "ticker": "MSFT"
+      },
+      "ok": true,
+      "note": "ok"
+    },
+    {
+      "tool": "get_financials",
+      "args": {
+        "ticker": "MSFT",
+        "years": 3
+      },
+      "ok": true,
+      "note": "ok"
+    }
+  ]
+}

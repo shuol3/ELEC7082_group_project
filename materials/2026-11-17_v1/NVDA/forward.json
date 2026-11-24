@@ -1,0 +1,87 @@
+{
+  "ticker": "NVDA",
+  "guidance": [],
+  "catalysts": [
+    {
+      "text": "The sustained demand for exceptional 3D graphics and the scale of the gaming market has fueled NVIDIA's expansion into AI and data center infrastructure.",
+      "horizon": "6-18m",
+      "evidence_ids": [
+        "NVDA-SEC-2026-10K-7-08"
+      ],
+      "falsifier": "A sustained decline in the gaming market scale or a failure to expand into AI and data center infrastructure."
+    },
+    {
+      "text": "A shortage of data centers, energy, or capital could delay customer and partner deployments or reduce the scale of AI adoption.",
+      "horizon": "0-6m",
+      "evidence_ids": [
+        "NVDA-SEC-2026-10K-7-09"
+      ],
+      "falsifier": "A significant and sustained increase in the availability of these resources, leading to accelerated customer deployments."
+    },
+    {
+      "text": "Revenue growth decelerated sequentially in the first quarter of FY2027, falling 15.3% from the prior quarter.",
+      "horizon": "0-6m",
+      "evidence_ids": [
+        "NVDA-SEC-FY2027Q2-REV",
+        "NVDA-SEC-FY2027Q1-REV"
+      ],
+      "falsifier": "Revenue in FY2027Q2 exceeds revenue in FY2027Q1."
+    }
+  ],
+  "assumptions": [
+    {
+      "assumption_id": "NVDA-A-bear",
+      "case": "bear",
+      "revenue_growth": -0.05,
+      "operating_margin": 0.4,
+      "basis": "analyst assumption, not company guidance"
+    },
+    {
+      "assumption_id": "NVDA-A-base",
+      "case": "base",
+      "revenue_growth": 0.1,
+      "operating_margin": 0.45,
+      "basis": "analyst assumption, not company guidance"
+    },
+    {
+      "assumption_id": "NVDA-A-bull",
+      "case": "bull",
+      "revenue_growth": 0.25,
+      "operating_margin": 0.5,
+      "basis": "analyst assumption, not company guidance"
+    }
+  ],
+  "scenarios": {
+    "bear": {
+      "assumption_ids": [
+        "NVDA-A-bear"
+      ],
+      "revenue_next_fy": 205141100000.0,
+      "operating_income_next_fy": 82056440000.0,
+      "fcf_next_fy": 60841099139.02,
+      "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
+      "falsifier": "Revenue growth exceeds -5% year-over-year."
+    },
+    "base": {
+      "assumption_ids": [
+        "NVDA-A-base"
+      ],
+      "revenue_next_fy": 237531800000.0,
+      "operating_income_next_fy": 106889310000.0,
+      "fcf_next_fy": 79253537036.36,
+      "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
+      "falsifier": "Revenue growth falls below 10% year-over-year."
+    },
+    "bull": {
+      "assumption_ids": [
+        "NVDA-A-bull"
+      ],
+      "revenue_next_fy": 269922500000.0,
+      "operating_income_next_fy": 134961250000.0,
+      "fcf_next_fy": 100067597268.13,
+      "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
+      "falsifier": "Revenue growth falls below 25% year-over-year."
+    }
+  },
+  "note": "No price target is produced. Scenarios are operating-level only."
+}

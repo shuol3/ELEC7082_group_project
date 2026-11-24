@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [
+    "V5 number 87.96 in narrative not found in data block (manual check)",
+    "V5 number 115.89 in narrative not found in data block (manual check)",
+    "V5 number 6.5 in narrative not found in data block (manual check)",
+    "V5 number 1202.82 in narrative not found in data block (manual check)",
+    "V5 number 3.76 in narrative not found in data block (manual check)",
+    "V5 number 0.05 in narrative not found in data block (manual check)",
+    "V5 number 0.1 in narrative not found in data block (manual check)",
+    "V5 number 0.45 in narrative not found in data block (manual check)",
+    "V5 number 0.25 in narrative not found in data block (manual check)"
+  ]
+}

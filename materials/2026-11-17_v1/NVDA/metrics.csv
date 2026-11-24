@@ -1,0 +1,21 @@
+metric,period_type,period,value,unit,formula,evidence_ids
+revenue_growth,annual,FY2026,0.654735,ratio,(revenue_t - revenue_t-1) / revenue_t-1,NVDA-SEC-FY2026-REV;NVDA-SEC-FY2025-REV
+gross_margin,annual,FY2026,0.710681,ratio,gross profit / revenue,NVDA-SEC-FY2026-GP;NVDA-SEC-FY2026-REV
+operating_margin,annual,FY2026,0.603817,ratio,operating income / revenue,NVDA-SEC-FY2026-OPINC;NVDA-SEC-FY2026-REV
+net_margin,annual,FY2026,0.556025,ratio,net income / revenue,NVDA-SEC-FY2026-NI;NVDA-SEC-FY2026-REV
+capex_intensity,annual,FY2026,0.027980,ratio,capital expenditure / revenue,NVDA-SEC-FY2026-CAPEX;NVDA-SEC-FY2026-REV
+free_cash_flow,annual,FY2026,96676000000.000000,USD,operating cash flow - capex,NVDA-SEC-FY2026-OCF;NVDA-SEC-FY2026-CAPEX
+fcf_margin,annual,FY2026,0.447703,ratio,free cash flow / revenue,NVDA-SEC-FY2026-OCF;NVDA-SEC-FY2026-CAPEX;NVDA-SEC-FY2026-REV
+market_cap,annual,2026-11-17,3746586161804.199707,USD,price x shares outstanding,NVDA-SEC-SHARES;NVDA-YF-20261117-CLOSE
+pe_fy,annual,FY2026,31.204129,ratio,market cap / latest fiscal-year net income,NVDA-SEC-SHARES;NVDA-SEC-FY2026-NI;NVDA-YF-20261117-CLOSE
+pe_ttm,ttm,TTM,19.424542,ratio,market cap / trailing twelve months net income,NVDA-SEC-SHARES;NVDA-YF-20261117-CLOSE
+revenue,annual,FY2026Q4,68127000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-REV;NVDA-SEC-FY20269M-REV
+gross profit,annual,FY2026Q4,51093000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-GP;NVDA-SEC-FY20269M-GP
+operating income,annual,FY2026Q4,44299000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-OPINC;NVDA-SEC-FY20269M-OPINC
+net income,annual,FY2026Q4,42960000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-NI;NVDA-SEC-FY20269M-NI
+operating cash flow,annual,FY2026Q4,36188000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-OCF;NVDA-SEC-FY20269M-OCF
+capex,annual,FY2026Q4,1284000000.000000,USD,FY - 9M YTD,NVDA-SEC-FY2026-CAPEX;NVDA-SEC-FY20269M-CAPEX
+gross profit,ttm,TTM,226241000000.000000,USD,sum of the last four quarters,
+operating income,ttm,TTM,197579000000.000000,USD,sum of the last four quarters,
+net income,ttm,TTM,192879000000.000000,USD,sum of the last four quarters,
+revenue,ttm,TTM,302969000000.000000,USD,sum of the last four quarters,

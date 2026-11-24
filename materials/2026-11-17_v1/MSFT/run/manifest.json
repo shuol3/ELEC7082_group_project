@@ -1,0 +1,73 @@
+{
+  "ticker": "MSFT",
+  "as_of": "2026-11-17",
+  "version": "v1",
+  "created_at": "2026-11-25T01:40:02+08:00",
+  "model": {
+    "model": "glm-4.7-flash",
+    "base_url": "https://open.bigmodel.cn/api/paas/v4",
+    "temperature": 0.0,
+    "fallbacks": [
+      "glm-4-flash-250414",
+      "glm-z1-flash"
+    ]
+  },
+  "prompts": {
+    "analyst_system": "73421003",
+    "tool_agent": "3afe075e",
+    "output_schema": "4e1e043b",
+    "repair": "a123c36d"
+  },
+  "sources": {
+    "market": "Yahoo Finance chart API",
+    "fundamentals": "SEC EDGAR companyfacts (10-K/20-F XBRL)",
+    "narrative": "SEC 10-K 0001193125-26-323660 Items 1/1A/7",
+    "narrative_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+    "quarters": "SEC EDGAR companyfacts (10-Q XBRL)"
+  },
+  "is_mock": false,
+  "missing": [
+    "earnings-call transcript (no free public source wired; not attempted)"
+  ],
+  "validation": {
+    "ok": true,
+    "errors": [],
+    "warnings": [
+      "V5 number 87.96 in narrative not found in data block (manual check)",
+      "V5 number 115.89 in narrative not found in data block (manual check)",
+      "V5 number 6.5 in narrative not found in data block (manual check)",
+      "V5 number 1202.82 in narrative not found in data block (manual check)",
+      "V5 number 3.76 in narrative not found in data block (manual check)",
+      "V5 number 0.05 in narrative not found in data block (manual check)",
+      "V5 number 0.1 in narrative not found in data block (manual check)",
+      "V5 number 0.45 in narrative not found in data block (manual check)",
+      "V5 number 0.25 in narrative not found in data block (manual check)"
+    ]
+  },
+  "duration_s": 16.1,
+  "tool_log": [
+    {
+      "tool": "get_price",
+      "args": {
+        "ticker": "MSFT"
+      },
+      "ok": true,
+      "note": "ok"
+    },
+    {
+      "tool": "get_financials",
+      "args": {
+        "ticker": "MSFT",
+        "years": 3
+      },
+      "ok": true,
+      "note": "ok"
+    }
+  ],
+  "coverage": {
+    "filing": "10-K Item 1/1A/7 (9 excerpts)",
+    "quarters": "6 quarters",
+    "ttm": "computed",
+    "transcripts": "missing"
+  }
+}

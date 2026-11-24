@@ -1,0 +1,4 @@
+{
+  "repair_attempts": 0,
+  "note": "the materials path does not re-prompt; invalid claims are reported, not silently dropped"
+}

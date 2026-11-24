@@ -1,0 +1,21 @@
+{
+  "tool_calls": [
+    {
+      "tool": "get_price",
+      "args": {
+        "ticker": "NVDA"
+      },
+      "ok": true,
+      "note": "ok"
+    },
+    {
+      "tool": "get_financials",
+      "args": {
+        "ticker": "NVDA",
+        "years": 3
+      },
+      "ok": true,
+      "note": "ok"
+    }
+  ]
+}

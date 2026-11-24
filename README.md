@@ -1,180 +1,130 @@
-# ELEC7082 - LLM Equity Research Agent
+# ELEC7082 - LLM Research Materials Generator
 
-An LLM agent that turns one ticker into an A4 equity research note backed by live SEC
-filings and market data, in about a minute, with every figure traceable to an evidence
-record and re-checked by code.
+An LLM agent that reads a US company's SEC filings and market data and produces a **frozen,
+cited materials bundle** a human can write a report from - not a report.
 
 ```
-ticker -> tool-calling agent -> SEC EDGAR + Yahoo -> code computes ratios
-       -> LLM structured analysis -> validation V1-V8 -> Markdown + A4 PDF
+ticker
+  -> tool-calling agent (real function calling)
+  -> SEC EDGAR XBRL (10-K, 10-Q) + the 10-K's own narrative + Yahoo prices
+  -> every figure becomes an Evidence record: url, period, filing date, excerpt
+  -> code computes annual ratios, single quarters, YTD, TTM
+  -> the model writes atomic claims and scenario assumptions (nothing numeric)
+  -> V1-V8 validation, then a versioned bundle under materials/
 ```
 
-**New here, or an agent picking this up cold?** Read [`BRIEF.md`](BRIEF.md) - requirements, current state, known debt and the ranked remaining work, in one page.
+Why it is built this way: the report belongs to a teammate, the numbers cannot be delegated.
+So the pipeline stops at material that is traceable and frozen, and the writing is a separate,
+human step.
 
-**Working as a team?** Start with [`TEAM.md`](TEAM.md) - Shuo Li owns the pipeline and the numbers,
-Qianyi Gao the report text, Man Leong Szeto the recording. Status and open work: [`HANDOFF.md`](HANDOFF.md).
-Recording plan: [`RECORDING.md`](RECORDING.md).
-
-Two real outputs are committed in [`examples/`](examples): NVDA (5 pages) and MSFT (6 pages), A4.
-
-## Why this is not "ask GPT to write a report"
-
-| Risk | How it is handled |
-|---|---|
-| The model invents numbers | Every figure must trace to an `Evidence` record with URL, period and filing date |
-| The model miscites | V1/V2 check every `[ID]`; V3 recomputes ratios from the raw evidence |
-| The model fabricates price targets | V6 rejects any `$` or `%` figure that cannot be recomputed |
-| The model says "margins improved" when they fell | V8 checks direction against the computed change |
-| An old fiscal year is presented as current | A staleness guard rejects periods over 550 days older than `as_of` |
-| The report exceeds the page limit | The A4 export asserts the 10-page cap (V7) |
-
-A failed validation is fed back to the model for one rewrite. If it still fails, the offending
-sentences are deleted and the count is reported. The pipeline never ships an untraceable number.
+**New to the repo?** Read [`BRIEF.md`](BRIEF.md) (what the course asks, what exists, what is
+missing), then [`docs/MATERIALS_SCHEMA.md`](docs/MATERIALS_SCHEMA.md) (the file contract).
+**Working as a team?** [`TEAM.md`](TEAM.md). **Status:** [`HANDOFF.md`](HANDOFF.md).
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python check_api.py                    # key + tool calling + JSON mode, in ~30s
-python -m company_research --ticker NVDA --as-of 2026-11-17 --pdf
+cp .env.example .env            # then fill LLM_API_KEY (a free-tier key works)
+python check_api.py             # key + tool calling + JSON mode, ~30s
+
+python -m company_research --ticker NVDA --as-of 2026-11-17
+python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17
 ```
 
-Output lands in `outputs/<TICKER>/`: `_report.md`, `_report.pdf`, `_research.json`.
+Output: `materials/<as_of>_<version>/<TICKER>/`, entry point `START_HERE.md`.
 
-Batch:
+A frozen version is never overwritten - a new run needs `--version v2`. That is deliberate:
+a teammate may already be quoting this bundle.
 
-```bash
-python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17 --pdf
-```
+No quota to spend? `--mock-llm` keeps real data and swaps the claims for a deterministic stub,
+and the manifest marks the run `is_mock: true`.
 
-No key configured? `--mock-llm` keeps the real data pipeline and swaps only the narrative
-for a deterministic template, so the whole chain can be demonstrated offline.
+## What one bundle contains
 
-### About the shared API key
+| File | What it is |
+|---|---|
+| `START_HERE.md` | the reading entry point: what is here, what is missing, how to use it |
+| `facts.jsonl` | every number, typed `reported / derived / guidance / assumption / scenario_output`, each with evidence ids and a formula where derived |
+| `claims.jsonl` | 8-15 atomic judgements from the model, each citing evidence; unsupported ones flagged `needs_human_review` |
+| `metrics.csv` | annual and TTM ratios with `period_type`, formula and evidence |
+| `excerpts.md` | verbatim 10-K quotes (Item 1 Business, 1A Risk Factors, 7 MD&A) with locator and filing URL |
+| `forward.json` | catalysts with falsifiers, explicit assumptions, and scenarios computed by code - no price target |
+| `evidence.jsonl` | the full register: SEC XBRL facts, quarterly facts, 10-K excerpts, prices |
+| `run/` | manifest (model, prompt hashes, sources, coverage, validation), tool trace, the exact prompt sent, validation and repair trace |
 
-`.env` is **committed on purpose**. The account behind it has no balance, only free quota,
-so sharing one key is cheaper than making each team member register. If the key gets abused,
-rotate it in the provider console and update `.env` - no code change is needed.
+## Validation (V1-V8)
 
-Other credentials (`*.key`, `*.pem`, `secrets.json`) remain ignored by `.gitignore`.
+| # | Check |
+|---|---|
+| V1 | every cited id exists |
+| V2 | the evidence behind each metric exists |
+| V3 | ratios recomputed from the raw evidence (1e-6) |
+| V4 | disclaimer present |
+| V5 | numbers in the narrative appear in the data block (soft) |
+| V6 | money / percentages / bps are recomputable from reported or derived values |
+| V7 | PDF page cap - legacy report path only |
+| V8 | a claim's direction matches the computed change ("margins improved" while they fell) |
 
-### Models
+On the materials path a failed check is recorded in `run/validation.json`; nothing is silently
+deleted, because a human is going to read this.
+
+## Coverage today
+
+| Source | Status |
+|---|---|
+| Yahoo prices, 52-week range, volume, 30-day change | done |
+| SEC 10-K / 20-F annual XBRL | done |
+| SEC 10-Q single quarters + YTD + derived Q4 + TTM | done |
+| 10-K narrative: Item 1 Business, Item 1A Risk Factors, Item 7 MD&A | done |
+| Earnings-call transcripts | **not implemented** - named in `missing`, never filled with model memory |
+| Peer valuation | not implemented (out of scope) |
+
+Companies: NVDA and MSFT. The collectors are targeted at those two filers, not a general
+crawler; a ticker without annual XBRL raises `NO_DATA` rather than producing a wrong bundle.
+
+## Models
 
 | Role | Model | Notes |
 |---|---|---|
-| Primary | `glm-4.7-flash` | free, strongest output; thinking disabled so it answers in ~1 min instead of ~3 |
-| Fallback 1 | `glm-4-flash-250414` | free, fast, supports tool calling and JSON mode |
-| Fallback 2 | `glm-z1-flash` | free, reasoning; no tool calling (prefetch takes over), emits `<think>` blocks that the client strips |
+| Primary | `glm-4.7-flash` | free; `thinking: disabled` makes it answer in ~1 min instead of ~3 |
+| Fallback | `glm-4-flash-250414`, `glm-z1-flash` | tried in order on 429/timeout; `manifest.model.served_by` records who actually answered |
 
-The chain is tried in order. When a fallback answers, the run manifest records
-`llm.served_by`, so a report can never claim a model it did not use.
+## Legacy report path
 
-## What one run does
+The old Markdown+A4 report still works and is used by the recording:
 
-```
-Stage A  tool calling   the model sees three tool specs and decides what to call
-Stage B  fetch          SEC companyfacts (10-K / 20-F) + Yahoo daily closes -> Evidence records
-Stage C  compute        revenue growth, margins, FCF, capex intensity, market cap, P/E (Decimal)
-Stage D  analyse        one JSON-mode call over a DATA block + the schema; prose must cite [ID]
-Stage E  validate       V1-V8; on failure re-prompt once, then delete the offending sentences
-Stage F  render         Markdown -> A4 PDF, page-count assertion (V7)
+```bash
+python -m company_research --ticker NVDA --as-of 2026-11-17 --legacy-report --pdf
 ```
 
-The model never computes a reported figure and never chooses which numbers exist; it explains
-values that code has already produced.
-
-## Validation
-
-| # | Check | Caught in practice |
-|---|---|---|
-| V1 | every cited ID exists | invented IDs; cross-ticker leakage |
-| V2 | the evidence behind each metric exists | empty references from missing line items |
-| V3 | ratios recomputed from the evidence register | tampered metrics |
-| V4 | disclaimer present | - |
-| V5 | numbers in the narrative appear in the data block | 33.0% written as 33.1% |
-| V6 | money / percentages / bps are recomputable | a fabricated `$400` target; a wrong 500 bps claim |
-| V7 | PDF is at most 10 pages | - |
-| V8 | direction matches the computed change | "margins improved" while gross margin fell 392 bps |
-
-Derived figures are allowed: year-over-year deltas, growth rates, per-year margins and bps moves
-are all recomputed from the evidence, so the model may do arithmetic as long as it is reproducible.
+It is maintained, not developed. `examples/` holds two historical reports generated by that
+path; they are samples, not the source of truth for any number.
 
 ## Layout
 
 ```
-prompts/                  the prompts - the graded artefact
-  00_prompt_transcript.md   what a model actually received in one real run
-  10_tool_agent.md          stage A system prompt
-  20_analyst_system.md      stage D system prompt (the red lines live here)
-  30_output_schema.md       the JSON contract
-  40_repair.md              the rewrite instruction
+prompts/                the four prompts + index (the graded artefact)
 company_research/
-  models.py             Evidence / Metric, the shared contract
-  cli.py                command-line entry point
+  models.py             Evidence / Metric contract
+  cli.py                materials (default) or --legacy-report
   live/
-    sources.py          SEC EDGAR + Yahoo (the only network layer)
-    tools.py            three tools + unified envelope
-    llm.py              OpenAI-compatible client, retry chain, JSON cleanup
-    agents.py           orchestration + V1-V8 + repair/redact
-    report.py           11-section note
-    pdf.py              A4 rendering + page assertion
-tests/                  7 tests
-examples/               two real generated notes (PDF + MD)
-check_api.py            30-second capability probe
-run_batch.py            multi-company runner
+    sources.py          SEC EDGAR + Yahoo, disk cache, staleness guard
+    filings.py          10-K narrative: heading match, sections, excerpts
+    quarters.py         single quarters, YTD, derived Q4, TTM
+    tools.py            three model-facing tools
+    llm.py              OpenAI-compatible client, model chain, JSON cleanup
+    agents.py           metrics, validation V1-V8, claims analysis
+    pipeline.py         materials orchestration + frozen writer
+    materials.py        the file contract: facts, claims, forward, index
+    report.py, pdf.py   legacy report renderer
+tests/                  15 tests
+materials/              generated bundles (committed, frozen)
+docs/                   MATERIALS_SCHEMA.md, COURSE_MAPPING.md
 ```
-
-## Calling it
-
-Command line:
-
-```bash
-python -m company_research --ticker NVDA --as-of 2026-11-17 [--pdf] [--mock-llm] [--output-dir DIR]
-```
-
-`--as-of` is the data cut-off, not "today": only filings filed on or before that date and prices
-up to that date are used, so re-running the same `as_of` reproduces the same note.
-
-From Python:
-
-```python
-from company_research.live import run, llm
-
-llm.load_dotenv(".env")
-result = run("NVDA", "2026-11-17", make_pdf=True)   # or mock=True
-print(result.validation["ok"], result.report_path)
-```
-
-Exit codes: `0` validation passed, `1` validation failed (the report is still written),
-`2` data-source or authentication problem.
-
-## Coverage
-
-| Status | Companies |
-|---|---|
-| Verified | NVDA, MSFT (6 and 5 A4 pages) |
-| Data available | AAPL, CSCO, PLTR |
-| Not supported | A-shares, Korean, Taiwanese and Tokyo listings - they do not file annual XBRL with the SEC |
-
-A ticker that reports only quarterly (10-Q) or a non-USD filer with an unusual tag set will raise
-`NO_DATA` rather than produce a wrong report. That is a data-source boundary, not a bug.
-
-## FAQ
-
-**`AUTH: LLM_API_KEY is not set`** - `.env` is missing. It ships with the repo; re-clone or restore it.
-
-**`NO_DATA`** - no annual XBRL for that filer (only 10-Q, or not a US registrant). Try another ticker.
-
-**`STALE`** - the newest fiscal year is over 550 days older than `as_of`. This is a guard, not a failure:
-it means the filer stopped tagging the item or switched to 10-Q only.
-
-**`V7 PDF not generated`** - no Chrome/Edge on the machine, or a sandbox blocks launching it.
-The Markdown is still written.
-
-**"data unavailable" in the report** - correct behaviour. The agent declares a gap instead of
-inventing a figure.
 
 ## Status
 
-Course project, deadline 2026-11-29. Working prototype, not a complete deliverable - see
-[HANDOFF.md](HANDOFF.md) for what remains and who owns what.
+Course project, deadline 2026-11-29. The pipeline, the ten-K/ten-Q collectors and the materials
+contract are implemented and tested. The recording and the final report text are other people's
+deliverables - see [`HANDOFF.md`](HANDOFF.md).

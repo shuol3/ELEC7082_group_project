@@ -48,7 +48,7 @@ def test_metrics_match_evidence():
     m = {x.name: x for x in compute_metrics(sec, price)}
     assert round(float(m["revenue_growth"].value) * 100, 1) == 15.1
     assert round(float(m["gross_margin"].value) * 100, 1) == 48.8
-    assert round(float(m["pe_ttm"].value), 2) == 37.83
+    assert round(float(m["pe_fy"].value), 2) == 37.83   # fiscal-year multiple, not TTM
 
 
 def test_unknown_citation_is_blocked():

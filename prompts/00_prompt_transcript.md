@@ -1,5 +1,9 @@
 # Prompt transcript - what a model actually receives
 
+> **Historical example, kept for reference.** It was produced when the pipeline emitted a
+> report. The current per-run transcript is written to
+> `materials/<as_of>_<v>/<TICKER>/run/prompt_transcript.md`.
+
 > Generated automatically from a real NVDA / as_of 2026-11-17 run (live SEC + Yahoo data).
 > Command: `python -m company_research --ticker NVDA --as-of 2026-11-17`
 >

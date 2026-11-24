@@ -9,7 +9,13 @@
 
 **Scope**
 - Companies selected from the released list: **NVDA + MSFT**
-- Both run end to end and produce an A4 note each: NVDA 5 pages, MSFT 6 pages (`examples/`)
+- Both run end to end and produce a frozen materials bundle under `materials/2026-11-17_v1/`
+- The legacy A4 report still works (`--legacy-report`); `examples/` keeps two samples
+
+**Materials contract** (`live/materials.py`, `live/pipeline.py`)
+- `facts.jsonl` (typed, cited), `claims.jsonl` (atomic, flagged when uncited), `metrics.csv`,
+  `excerpts.md`, `forward.json`, `evidence.jsonl`, `run/` traces, `INDEX.md`, `START_HERE.md`
+- frozen per version; a re-run needs `--version`, it never overwrites a bundle
 
 **Data layer** (`company_research/live/sources.py`)
 - SEC EDGAR companyfacts: annual 10-K / 20-F facts with accession URL, filing date and fiscal period
@@ -56,13 +62,14 @@
 **Recording - the only hard deliverable with no progress**
 - <=10 minutes, shows a real run, explains the framework and method rather than reading the report
 
-**Report depth**
-- 10-K narrative excerpts (risk factors, MD&A): sections 3 and 8 currently say "data unavailable"
-- Forward-looking rewrite: drive scenarios off capex and revenue trends, still no price targets
+**Report depth** (materials are ready; the writing is not)
+- The bundle now carries 10-K Item 1/1A/7 quotes, quarterly figures and scenarios, so the report
+  text can be written from `START_HERE.md` without touching code
 
-**Coverage**
-- 10-Q quarterly data, to sharpen the "recent" view
-- Peer valuation table, so section 6 is more than one P/E
+**Coverage still open**
+- Earnings-call transcripts: not implemented, named in every bundle's `missing`
+- Peer valuation: out of scope
+- Guidance extraction: `forward.json.guidance` is empty until a filing quote is wired
 
 **Optional**
 - Tune V8 to reduce false positives on multi-year sentences

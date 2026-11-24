@@ -5,7 +5,7 @@ for how the pipeline works.
 
 | Person | Owns | Definition of done |
 |---|---|---|
-| **Shuo Li** | data, evidence, draft reports, fact sheets | two runs frozen, `facts/` written, `draft` regenerable |
+| **Shuo Li** | pipeline, prompts, materials bundle (facts, claims, excerpts, evidence) | NVDA and MSFT bundles frozen under `materials/`, tests green |
 | **Qianyi Gao** | the words | `report.final.md` for both companies, every figure cited, <=10 A4 pages |
 | **Man Leong Szeto** | the recording | <=10 minutes, plays, shows a real run |
 
@@ -13,7 +13,7 @@ for how the pipeline works.
 
 **Numbers belong to Shuo Li. Words belong to Qianyi Gao.**
 
-Qianyi may reuse any number that is already in `facts/<TICKER>.md` or the draft. Qianyi may not
+Qianyi may reuse any number that is already in `facts.jsonl` or the legacy draft. Qianyi may not
 introduce a number that is not there - not from memory, not from a news article, not
 "approximately". If a number is needed, ask Shuo Li; the pipeline has to produce it,
 otherwise nobody can verify it.
@@ -23,14 +23,14 @@ otherwise nobody can verify it.
 | Path | Owner | Notes |
 |---|---|---|
 | `company_research/`, `prompts/`, `tests/` | Shuo Li | Qianyi and Man Leong read, never edit |
-| `facts/<TICKER>.md` | Shuo Li | Qianyi's starting point, read-only |
-| `examples/<TICKER>_2026-11-17_report.md` | Shuo Li | the machine draft; regenerating overwrites it |
+| `materials/<as_of>_<v>/<TICKER>/` | Shuo Li | the bundle; frozen, never edited by hand |
+| `examples/<TICKER>_2026-11-17_report.md` | Shuo Li | legacy report sample; not a source of numbers |
 | `<TICKER>_final.md` (repo root) | **Qianyi Gao** | the only report file Qianyi edits; this is what gets submitted |
 | `RECORDING.md` | **Man Leong Szeto** | plan and shot list |
 | `README.md`, `HANDOFF.md`, `TEAM.md` | Shuo Li | |
 
-**Never edit `examples/`.** Re-running the pipeline overwrites those files without warning.
-Copy the report that needs work to `<TICKER>_final.md` first.
+**Never edit `materials/` or `examples/`.** Re-running the pipeline overwrites those files without warning.
+Copy the legacy report to `<TICKER>_final.md` if a prose draft is needed.
 
 ## Branches
 
