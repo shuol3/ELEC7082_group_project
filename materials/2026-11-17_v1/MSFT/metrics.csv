@@ -21,9 +21,9 @@ operating income,annual,FY2025Q4,34323000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2
 net income,annual,FY2025Q4,27233000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-NI;MSFT-SEC-FY20259M-NI
 operating cash flow,annual,FY2025Q4,42647000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-OCF;MSFT-SEC-FY20259M-OCF
 capex,annual,FY2025Q4,17079000000.000000,USD,FY - 9M YTD,MSFT-SEC-FY2025-CAPEX;MSFT-SEC-FY20259M-CAPEX
-capex,ttm,TTM,135921000000.000000,USD,sum of the last four quarters,
-net income,ttm,TTM,142631000000.000000,USD,sum of the last four quarters,
-revenue,ttm,TTM,346445000000.000000,USD,sum of the last four quarters,
-operating income,ttm,TTM,163191000000.000000,USD,sum of the last four quarters,
-gross profit,ttm,TTM,234394000000.000000,USD,sum of the last four quarters,
 operating cash flow,ttm,TTM,195878000000.000000,USD,sum of the last four quarters,
+revenue,ttm,TTM,346445000000.000000,USD,sum of the last four quarters,
+net income,ttm,TTM,142631000000.000000,USD,sum of the last four quarters,
+capex,ttm,TTM,135921000000.000000,USD,sum of the last four quarters,
+gross profit,ttm,TTM,234394000000.000000,USD,sum of the last four quarters,
+operating income,ttm,TTM,163191000000.000000,USD,sum of the last four quarters,

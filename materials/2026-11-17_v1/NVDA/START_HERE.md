@@ -12,7 +12,7 @@ Data cut-off **2026-11-17**. This is a materials file, not a report.
 | `evidence.jsonl` | the full register behind every id |
 | `run/manifest.json` | model, prompt hashes, sources, validation |
 
-Facts: **68** (derived=20, reported=48). Claims: **14**. Missing sources: **1**.
+Facts: **68** (derived=20, reported=48). Claims: **8**. Missing sources: **1**.
 
 ## Latest four quarters (TTM)
 

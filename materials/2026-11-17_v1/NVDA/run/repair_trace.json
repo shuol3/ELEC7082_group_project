@@ -1,4 +1,7 @@
 {
-  "repair_attempts": 0,
-  "note": "the materials path does not re-prompt; invalid claims are reported, not silently dropped"
+  "attempts": 0,
+  "errors_before": [],
+  "errors_after": [],
+  "ok_after": true,
+  "note": "validation passed on the first pass; no re-prompt was spent"
 }

@@ -797,7 +797,8 @@ def _mock_claims(ticker, box, metrics, excerpts) -> dict:
 
 
 def analyze_materials(cfg, ticker, as_of, box, metrics, quarters, excerpts, allowed_ids,
-                      mock: bool = False, capture: dict | None = None) -> dict:
+                      mock: bool = False, capture: dict | None = None,
+                      previous: dict | None = None, errors: list[str] | None = None) -> dict:
     if mock:
         return _mock_claims(ticker, box, metrics, excerpts)
 
@@ -821,6 +822,12 @@ def analyze_materials(cfg, ticker, as_of, box, metrics, quarters, excerpts, allo
             + "\n\nReturn JSON with exactly these keys:\n" + _read_prompt("30_output_schema.md"))
     msgs = [{"role": "system", "content": _read_prompt("20_analyst_system.md")},
             {"role": "user", "content": user}]
+    if previous is not None:
+        msgs += [
+            {"role": "assistant", "content": json.dumps(previous, ensure_ascii=False)},
+            {"role": "user", "content": _read_prompt("40_repair.md").replace(
+                "{errors}", "\n- ".join(errors or []))},
+        ]
     if capture is not None:
         capture["messages"] = msgs
     try:

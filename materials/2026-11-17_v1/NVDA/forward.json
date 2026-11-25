@@ -3,29 +3,23 @@
   "guidance": [],
   "catalysts": [
     {
-      "text": "The sustained demand for exceptional 3D graphics and the scale of the gaming market has fueled NVIDIA's expansion into AI and data center infrastructure.",
+      "text": "A significant shift in the demand for AI and accelerated computing could move the business.",
       "horizon": "6-18m",
       "evidence_ids": [
-        "NVDA-SEC-2026-10K-7-08"
+        "NVDA-SEC-2026-10K-1-01",
+        "NVDA-SEC-2026-10K-1-02",
+        "NVDA-SEC-2026-10K-1-03"
       ],
-      "falsifier": "A sustained decline in the gaming market scale or a failure to expand into AI and data center infrastructure."
+      "falsifier": "A sustained decline in demand for AI and accelerated computing, evidenced by multiple quarters of declining revenue in this sector."
     },
     {
-      "text": "A shortage of data centers, energy, or capital could delay customer and partner deployments or reduce the scale of AI adoption.",
+      "text": "Changes in competitive dynamics could impact the business.",
       "horizon": "0-6m",
       "evidence_ids": [
-        "NVDA-SEC-2026-10K-7-09"
+        "NVDA-SEC-2026-10K-1A-05",
+        "NVDA-SEC-2026-10K-1A-06"
       ],
-      "falsifier": "A significant and sustained increase in the availability of these resources, leading to accelerated customer deployments."
-    },
-    {
-      "text": "Revenue growth decelerated sequentially in the first quarter of FY2027, falling 15.3% from the prior quarter.",
-      "horizon": "0-6m",
-      "evidence_ids": [
-        "NVDA-SEC-FY2027Q2-REV",
-        "NVDA-SEC-FY2027Q1-REV"
-      ],
-      "falsifier": "Revenue in FY2027Q2 exceeds revenue in FY2027Q1."
+      "falsifier": "Multiple quarters of declining market share in key segments."
     }
   ],
   "assumptions": [
@@ -60,7 +54,7 @@
       "operating_income_next_fy": 82056440000.0,
       "fcf_next_fy": 60841099139.02,
       "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
-      "falsifier": "Revenue growth exceeds -5% year-over-year."
+      "falsifier": "Sustained decline in revenue growth and operating margin for multiple quarters."
     },
     "base": {
       "assumption_ids": [
@@ -70,7 +64,7 @@
       "operating_income_next_fy": 106889310000.0,
       "fcf_next_fy": 79253537036.36,
       "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
-      "falsifier": "Revenue growth falls below 10% year-over-year."
+      "falsifier": "Stability in revenue growth and operating margin, with no significant decline for multiple quarters."
     },
     "bull": {
       "assumption_ids": [
@@ -80,7 +74,7 @@
       "operating_income_next_fy": 134961250000.0,
       "fcf_next_fy": 100067597268.13,
       "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
-      "falsifier": "Revenue growth falls below 25% year-over-year."
+      "falsifier": "Significant acceleration in revenue growth and operating margin, with no signs of decline for multiple quarters."
     }
   },
   "note": "No price target is produced. Scenarios are operating-level only."

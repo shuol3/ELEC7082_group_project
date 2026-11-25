@@ -2,8 +2,8 @@
 
 | Company | Facts | Claims | 10-K | Quarters | TTM | Validation |
 |---|---:|---:|---|---|---|---|
-| [MSFT](MSFT/START_HERE.md) | 76 | 10 | 10-K narrative | yes | yes | True |
-| [NVDA](NVDA/START_HERE.md) | 68 | 14 | 10-K narrative | yes | yes | True |
+| [MSFT](MSFT/START_HERE.md) | 76 | 12 | 10-K narrative | yes | yes | ? |
+| [NVDA](NVDA/START_HERE.md) | 68 | 8 | 10-K narrative | yes | yes | ? |
 
 ## Missing sources
 

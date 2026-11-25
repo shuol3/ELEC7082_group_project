@@ -50,70 +50,57 @@ multi-agent split"; hybrid = LLM layer + math layer + human-in-the-loop; and the
 
 ## 3. What exists in this repo
 
-A working pipeline, 1,845 LOC Python across 14 files, 35 tracked files, 7 tests green.
+A working pipeline, ~2,300 LOC Python, 15 tests green, two frozen bundles in
+`materials/2026-11-17_v1/`.
 
 ```
 ticker
-  -> Stage A  model calls get_price / get_financials / calculate_ratio (real function calling)
-  -> Stage B  SEC EDGAR companyfacts (10-K/20-F XBRL) + Yahoo daily closes
-              every figure becomes an Evidence record: url, fiscal period, filed date, excerpt
-  -> Stage C  code computes 9 metrics in Decimal (growth, 4 margins, capex intensity, FCF,
-              market cap, P/E) - the model never computes a reported figure
-  -> Stage D  one JSON-mode call over a DATA block that includes a pre-computed `derived`
-              section (yoy deltas, per-year margins, bps moves); prose must carry [evidence-id]
-  -> Stage E  V1-V8 validation; on failure one rewrite, then unsupported sentences are deleted
-  -> Stage F  Markdown -> A4 PDF via headless Chrome, page count asserted <=10 (V7)
+  -> model calls get_price / get_financials (real function calling; the trace is committed)
+  -> SEC EDGAR XBRL (10-K annual, 10-Q quarterly) + the 10-K's own narrative + Yahoo prices
+  -> every figure becomes an Evidence record: url, period, filed date, excerpt
+  -> code computes annual ratios, single quarters, YTD, TTM in Decimal
+  -> one JSON-mode call: the model writes atomic claims and scenario assumptions only
+  -> V1-V8 validation; one real repair round on failure, with the trace committed
+  -> frozen bundle: facts.jsonl, claims.jsonl, metrics.csv, excerpts.md, forward.json,
+     evidence.jsonl, run/{manifest, tool_trace, prompt_transcript, validation, repair_trace}
 ```
 
-Validation layers: V1 citation exists, V2 metric evidence exists, V3 ratios recomputed from raw
-evidence (1e-6), V4 disclaimer, V5 narrative numbers present in data, V6 money/%/bps recomputable,
-V7 page cap, V8 claim direction matches the computed change.
+Validation: V1 citation exists, V2 metric evidence exists, V3 ratios recomputed from raw evidence
+(1e-6), V4 disclaimer, V5 narrative numbers present in data, V6 money/%/bps recomputable, V7 page
+cap (legacy PDF path only), V8 claim direction matches the computed change.
 
-Model: free `glm-4.7-flash` with `thinking: disabled` (~55-70 s per company), fallback chain
-`glm-4-flash-250414` -> `glm-z1-flash`; `manifest.llm.served_by` records who actually answered.
-
-Files: `prompts/` (4 prompts + index + a transcript of one real request), `company_research/`
-(`models.py` contract, `cli.py`, `live/{sources,tools,llm,agents,report,pdf}.py`),
-`facts/` (fact sheet per company for the writer), `examples/` (the two committed reports),
-`TEAM.md` (who owns what), `HANDOFF.md` (status), `RECORDING.md` (video plan).
+Model: free `glm-4.7-flash` with `thinking: disabled`, model fallback chain
+`glm-4-flash-250414` -> `glm-z1-flash`, and a second API key that takes over when the first is
+dead or out of quota. The manifest records a hash of whichever key served.
 
 ## 4. Compliance
 
 | Requirement | Status |
 |---|---|
 | 2-3 companies from the list | done (NVDA, MSFT) |
-| multi-step agent + tool calling | done |
+| multi-step agent + tool calling | done, trace committed per bundle |
 | Yahoo prices + SEC 10-K | done |
-| SEC 10-Q | **missing** |
-| earnings-call transcripts | **missing** |
-| 10-K narrative (Business / Risk Factors / MD&A) | **missing** - so report sections 2 and 8 say "data unavailable" |
-| recent + forward-looking | partial: recent is solid; forward is qualitative only |
+| SEC 10-Q | done (single quarters, YTD, derived Q4, TTM) |
+| 10-K narrative (Item 1 / 1A / 7) | done (9 quoted excerpts per company) |
+| recent + forward-looking | recent: quarterly series; forward: catalyst + assumption + code-computed scenarios, no price target |
 | code + prompts | done |
-| report <=10 A4 pages | done (NVDA 5, MSFT 6) |
-| recording | **not started** (owned by another teammate) |
+| report <=10 A4 pages | the writing is a teammate's task; the legacy renderer asserts the cap |
+| recording | not started (another teammate) |
+| earnings-call transcripts | **missing**, named in every bundle |
 
 ## 5. Known technical debt
 
-- `pe_ttm` is actually market cap / latest fiscal-year net income, not TTM. Rename to `pe_fy` or
-  compute a real TTM once quarterly data exists.
-- Prompts and `report.py` both **hardcode** "no quarterly data, no transcripts"; adding collectors
-  without changing those two places leaves the feature invisible.
-- V6's numeric whitelist rejects forecast values; scenarios need a separate typed field
-  (`assumption` / `scenario_output`) rather than loosening factual validation.
-- Evidence IDs embed the price date (`NVDA-YF-20261117-CLOSE`); re-running with a new `as_of`
-  invalidates every ID a writer has already cited. Freeze a run before hand-off.
+- `forward.json.guidance` is empty: no guidance extraction from filings yet.
+- Scenario assumptions fall back to a fixed table when the model omits them.
+- The legacy report path (`--legacy-report`) is kept for the recording and is not developed.
+- Evidence ids embed the price date, so a re-run with a new `as_of` invalidates old citations.
+  A frozen bundle is therefore never overwritten.
 
 ## 6. Highest-value work remaining (ranked)
 
-1. **10-K sections** (Item 1 Business, Item 1A Risk Factors, Item 7 MD&A) as citable excerpts.
-   Only real lever on coverage; sections 2 and 8 are empty without it. Also fixes "why did margin
-   move", which the numbers cannot explain.
-2. **Typed fact sheet** - label every fact `reported | derived | guidance | assumption |
-   scenario_output`, then let scenarios use assumption numbers under formula validation only.
-3. **Quarterly data** (10-Q): last 4 single quarters + prior-year comparatives, YTD kept separate;
-   also enables a real TTM P/E.
-4. **Update prompt + report templates** so narrative sections stop declaring themselves unavailable.
-5. Transcripts last; if unavailable, say so explicitly in the report - that is acceptable.
+1. Guidance extraction: pull forward-looking statements from 10-K Item 7 into `forward.json`.
+2. Anchor scenarios on the observed trend instead of the default table.
+3. Transcripts, last: no reliable free source, and saying so in `missing` is honest.
 
 Do **not**: add RAG/vector store (optional per the lecture), add more validators, support Asian
 listings, build a UI, or chase a peer-comparison table.

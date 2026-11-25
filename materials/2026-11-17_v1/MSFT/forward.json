@@ -3,21 +3,22 @@
   "guidance": [],
   "catalysts": [
     {
-      "text": "Continued adoption of AI across the technology stack and productivity sectors could drive significant revenue growth.",
+      "text": "Accelerated adoption of AI across industries could drive significant revenue growth and margin expansion.",
       "horizon": "6-18m",
       "evidence_ids": [
         "MSFT-SEC-2026-10K-1-03"
       ],
-      "falsifier": "Slower-than-expected adoption of AI products or a failure to monetize AI features effectively."
+      "falsifier": "AI adoption fails to translate into measurable revenue growth or productivity gains for customers."
     },
     {
-      "text": "Expansion of cloud-based solutions and services to meet evolving customer needs is a key revenue driver.",
-      "horizon": "6-18m",
+      "text": "Increased capital expenditure intensity may pressure free cash flow margins if revenue growth does not keep pace.",
+      "horizon": "0-6m",
       "evidence_ids": [
-        "MSFT-SEC-2026-10K-1-02",
-        "MSFT-SEC-2026-10K-7-09"
+        "MSFT-SEC-FY2026-CAPEX",
+        "MSFT-SEC-FY2026-REV",
+        "MSFT-SEC-FY2026-OCF"
       ],
-      "falsifier": "A significant slowdown in cloud spending by enterprise customers or increased competition in the cloud market."
+      "falsifier": "Free cash flow margin stabilizes or improves despite continued high capex intensity."
     }
   ],
   "assumptions": [
@@ -52,7 +53,7 @@
       "operating_income_next_fy": 126098820000.0,
       "fcf_next_fy": 54413455911.54,
       "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
-      "falsifier": "Revenue growth remains positive or operating margin expands."
+      "falsifier": "Revenue growth turns positive and operating margin expands."
     },
     "base": {
       "assumption_ids": [
@@ -72,7 +73,7 @@
       "operating_income_next_fy": 207399375000.0,
       "fcf_next_fy": 89495815643.98,
       "formula": "revenue*(1+g); revenue*(1+g)*margin; operating income * fcf conversion",
-      "falsifier": "Revenue growth falls below 25% or operating margin fails to expand."
+      "falsifier": "Revenue growth slows to below 25% or operating margin fails to reach 50%."
     }
   },
   "note": "No price target is produced. Scenarios are operating-level only."

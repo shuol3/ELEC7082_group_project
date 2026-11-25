@@ -10,7 +10,7 @@
 **Scope**
 - Companies selected from the released list: **NVDA + MSFT**
 - Both run end to end and produce a frozen materials bundle under `materials/2026-11-17_v1/`
-- The legacy A4 report still works (`--legacy-report`); `examples/` keeps two samples
+- The legacy A4 report still works (`--legacy-report --pdf`); no sample PDFs are committed
 
 **Materials contract** (`live/materials.py`, `live/pipeline.py`)
 - `facts.jsonl` (typed, cited), `claims.jsonl` (atomic, flagged when uncited), `metrics.csv`,
@@ -47,13 +47,13 @@
 **Prompts** (`prompts/`)
 - Four files: tool agent, analyst system, output schema, repair instruction
 - Index with per-file versions
-- `00_prompt_transcript.md`: the exact messages a model received in one real run
+- `run/prompt_transcript.md` in each bundle: the exact messages a model received
 
 **Repository**
-- 7 tests, all green
-- Two real reports committed in `examples/`
+- 15 tests, all green
+- Two frozen bundles committed in `materials/`
 - Entirely in English
-- `.env` committed on purpose (free-tier key shared by the team)
+- `.env` is untracked: only `.env.example` is committed
 
 ---
 
@@ -118,11 +118,12 @@ Scenarios describe conditions, never price levels.
 
 **The page cap is hard.** Ten A4 pages. V7 counts and fails above it.
 
-**Redaction shortens the report.** Unverifiable sentences are deleted and counted in
-`redacted_sentences`; that keeps accuracy high and thins the forward-looking part.
+**Redaction belongs to the legacy path.** On the materials path an uncited claim is flagged
+`needs_human_review` instead of being deleted, so a writer can see what the model got wrong.
 
-**The key is shared on purpose.** `.env` is committed because the account holds free quota only.
-Do not paste it into slides or tickets; rotate in the console if abused.
+**The key is not in the repo.** `.env` is untracked; `.env.example` holds placeholders. An earlier
+commit did contain a key, so that one must be revoked in the GLM console - deleting the file does
+not invalidate it. A second key in `LLM_FALLBACK_API_KEYS` takes over when the first is exhausted.
 
 **PDF needs a browser.** Chrome or Edge headless. Inside a restricted sandbox Chrome cannot start
 (it needs named pipes). Without a browser, `--pdf` degrades to a warning and the Markdown is
@@ -146,8 +147,8 @@ Re-run with `--pdf` and watch the page count.
 
 ## Before submitting
 
-- [ ] `examples/` holds the latest two reports
-- [ ] 7 tests green
+- [ ] both bundles carry `run/prompt_transcript.md`
+- [ ] 15 tests green
 - [ ] `git status` shows no `outputs/`, no `cache/`
 - [ ] `prompts/` holds all four files, the index and the transcript
 - [ ] the recording is <=10 minutes, plays, and shows a real run

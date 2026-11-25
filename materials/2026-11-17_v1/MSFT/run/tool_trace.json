@@ -6,16 +6,15 @@
         "ticker": "MSFT"
       },
       "ok": true,
-      "note": "ok"
+      "error": null
     },
     {
       "tool": "get_financials",
       "args": {
-        "ticker": "MSFT",
-        "years": 3
+        "ticker": "MSFT"
       },
       "ok": true,
-      "note": "ok"
+      "error": null
     }
   ]
 }

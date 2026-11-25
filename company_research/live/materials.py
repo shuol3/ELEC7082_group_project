@@ -24,8 +24,8 @@ from pathlib import Path
 
 FACT_FIELDS = ["id", "ticker", "kind", "statement", "value", "unit", "currency", "period",
                "evidence_ids", "formula", "assumption_ids", "source_locator"]
-CLAIM_FIELDS = ["claim_id", "ticker", "text", "type", "kind", "fact_ids", "evidence_ids",
-                "confidence", "needs_human_review"]
+CLAIM_FIELDS = ["claim_id", "ticker", "text", "type", "evidence_ids", "confidence",
+                "needs_human_review"]
 
 INVALID_JSON = {float("nan"), float("inf"), float("-inf")}
 
@@ -138,8 +138,6 @@ def build_claims(ticker: str, analysis: dict, valid_ids: set[str]) -> list[dict]
             "ticker": ticker.upper(),
             "text": text,
             "type": c.get("type") if c.get("type") in ("fact", "inference") else "inference",
-            "kind": "claim",
-            "fact_ids": [],
             "evidence_ids": ids,
             "confidence": c.get("confidence", "medium"),
             "needs_human_review": not ids,

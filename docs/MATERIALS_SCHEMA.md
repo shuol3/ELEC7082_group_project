@@ -30,7 +30,7 @@ One fact per line, identical fields on every line:
 |---|---|
 | `id` | `NVDA-F001`; unique within the bundle |
 | `ticker` | company |
-| `kind` | **reported** (filed), **derived** (computed by code), **guidance** (company's forward statement), **assumption** (the team's), **scenario_output** (result of applying an assumption) |
+| `kind` | **reported** (filed) or **derived** (computed by code). `facts.jsonl` carries only these two; `guidance`, `assumption` and `scenario_output` live in `forward.json`, so each number has exactly one home |
 | `statement` | human-readable label, e.g. "gross margin FY2026" |
 | `value` | number; `null` when not applicable |
 | `unit` | `USD`, `ratio`, ... |
@@ -41,8 +41,8 @@ One fact per line, identical fields on every line:
 | `assumption_ids` | populated for `scenario_output` only |
 | `source_locator` | where it came from, in words |
 
-Rules: `reported` always has an evidence id; `derived` always has a formula; `guidance` must
-come from a filing quote; `assumption` never carries an evidence id (it is ours, not theirs).
+Rules: `reported` always has an evidence id; `derived` always has a formula. An assumption is not
+a fact: it never enters `facts.jsonl`.
 
 ## claims.jsonl
 
@@ -51,8 +51,6 @@ come from a filing quote; `assumption` never carries an evidence id (it is ours,
 | `claim_id` | `NVDA-C001` |
 | `text` | one judgement, one or two sentences |
 | `type` | `fact` or `inference` |
-| `kind` | `claim` (kept for schema symmetry) |
-| `fact_ids` | reserved; not populated yet |
 | `evidence_ids` | ids the model actually cited, filtered to ids that exist |
 | `confidence` | `high` / `medium` / `low` |
 | `needs_human_review` | `true` when the model cited nothing we recognise |

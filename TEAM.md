@@ -24,12 +24,12 @@ otherwise nobody can verify it.
 |---|---|---|
 | `company_research/`, `prompts/`, `tests/` | Shuo Li | Qianyi and Man Leong read, never edit |
 | `materials/<as_of>_<v>/<TICKER>/` | Shuo Li | the bundle; frozen, never edited by hand |
-| `examples/<TICKER>_2026-11-17_report.md` | Shuo Li | legacy report sample; not a source of numbers |
+| `materials/<as_of>_<v>/<TICKER>/facts.jsonl` | Shuo Li | every number, typed and cited |
 | `<TICKER>_final.md` (repo root) | **Qianyi Gao** | the only report file Qianyi edits; this is what gets submitted |
 | `RECORDING.md` | **Man Leong Szeto** | plan and shot list |
 | `README.md`, `HANDOFF.md`, `TEAM.md` | Shuo Li | |
 
-**Never edit `materials/` or `examples/`.** Re-running the pipeline overwrites those files without warning.
+**Never edit `materials/`.** Re-running the pipeline overwrites those files without warning.
 Copy the legacy report to `<TICKER>_final.md` if a prose draft is needed.
 
 ## Branches

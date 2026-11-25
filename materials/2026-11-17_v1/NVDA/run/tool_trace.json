@@ -6,16 +6,16 @@
         "ticker": "NVDA"
       },
       "ok": true,
-      "note": "ok"
+      "error": null
     },
     {
       "tool": "get_financials",
       "args": {
         "ticker": "NVDA",
-        "years": 3
+        "years": 4
       },
       "ok": true,
-      "note": "ok"
+      "error": null
     }
   ]
 }

@@ -10,6 +10,7 @@ Switching provider is an environment change, not a code change:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -37,7 +38,9 @@ class LLMConfig:
     retries: int = 2
     thinking: str = ""                   # "disabled" turns off reasoning on models that support it
     fallbacks: tuple[str, ...] = ()
+    fallback_api_keys: tuple[str, ...] = ()
     served_model: str | None = None      # the model that actually answered (may be a fallback)
+    served_key: str | None = None        # masked label of the key that served (never the key)
 
     @classmethod
     def from_env(cls) -> "LLMConfig":
@@ -55,7 +58,24 @@ class LLMConfig:
             retries=int(os.environ.get("LLM_RETRIES", "2")),
             thinking=os.environ.get("LLM_THINKING", "").strip().lower(),
             fallbacks=tuple(m.strip() for m in fb.split(",") if m.strip()),
+            fallback_api_keys=tuple(k.strip() for k in
+                                    os.environ.get("LLM_FALLBACK_API_KEYS", "").split(",") if k.strip()),
         )
+
+    @property
+    def keys(self) -> tuple[str, ...]:
+        """Primary key first, then the reserves, deduplicated. A dead key must not stop a run."""
+        seen, out = set(), []
+        for k in (self.api_key,) + tuple(self.fallback_api_keys):
+            if k and k not in seen:
+                seen.add(k)
+                out.append(k)
+        return tuple(out)
+
+    @staticmethod
+    def key_label(key: str) -> str:
+        """Stable non-reversible label so the manifest can say which key served, not leak it."""
+        return hashlib.sha1(key.encode("utf-8")).hexdigest()[:8]
 
     @property
     def chain(self) -> tuple[str, ...]:
@@ -73,6 +93,8 @@ class LLMConfig:
             d["fallbacks"] = list(self.fallbacks)
         if self.served_model and self.served_model != self.model:
             d["served_by"] = self.served_model
+        if self.served_key and self.served_key != self.key_label(self.api_key):
+            d["served_key"] = self.served_key
         return d
 
 
@@ -105,57 +127,66 @@ def chat(cfg: LLMConfig, messages: list[dict], tools: list[dict] | None = None,
         # Reasoning models spend the whole budget thinking before writing any content.
         # Zhipu accepts this switch; on providers that ignore it the request still works.
         payload["thinking"] = {"type": "disabled"}
-    headers = {"Authorization": f"Bearer {cfg.api_key}", "Content-Type": "application/json"}
-
-    # Primary + fallback chain; only fail when the whole chain fails. Free tiers rate limit hard.
+    # Two dimensions of failure: a key can be dead or out of quota, and a model can be rate
+    # limited. Try every model on the current key, then move to the reserve key.
     last = None
-    for model in cfg.chain:
-        payload["model"] = model
-        for attempt in range(max(cfg.retries, max_retries) + 1):
-            try:
-                r = requests.post(url, headers=headers, json=payload, timeout=cfg.timeout)
-            except requests.RequestException as exc:
-                last = LLMError("UPSTREAM", f"{type(exc).__name__}: {exc}")
-                time.sleep(1.5 * (attempt + 1))
-                continue
-            if r.status_code == 200:
+    auth_failed = 0
+    for key in cfg.keys:
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        for model in cfg.chain:
+            payload["model"] = model
+            for attempt in range(max(cfg.retries, max_retries) + 1):
                 try:
-                    choice = r.json()["choices"][0]
-                    msg = choice["message"]
-                except (KeyError, IndexError, ValueError):
-                    last = LLMError("BAD_RESPONSE", f"unexpected response shape: {r.text[:200]}")
-                    break
-                # Reasoning models spend the budget on thinking: they come back with
-                # finish_reason=length, or with an empty content and only reasoning_content.
-                # A tool-call reply is legitimately empty, so that case is excluded.
-                content = (msg.get("content") or "").strip()
-                has_tools = bool(msg.get("tool_calls"))
-                starved = choice.get("finish_reason") == "length" or (not content and not has_tools)
-                if starved and payload["max_tokens"] < 32768:
-                    payload["max_tokens"] = min(payload["max_tokens"] * 2, 32768)
-                    last = LLMError("TRUNCATED",
-                                    f"{model}: output truncated or empty, raised max_tokens to {payload['max_tokens']}")
+                    r = requests.post(url, headers=headers, json=payload, timeout=cfg.timeout)
+                except requests.RequestException as exc:
+                    last = LLMError("UPSTREAM", f"{type(exc).__name__}: {exc}")
+                    time.sleep(1.5 * (attempt + 1))
                     continue
-                if not content and not has_tools:
-                    last = LLMError("BAD_RESPONSE",
-                                    f"{model} returned empty content even at max_tokens={payload['max_tokens']}")
+                if r.status_code == 200:
+                    try:
+                        choice = r.json()["choices"][0]
+                        msg = choice["message"]
+                    except (KeyError, IndexError, ValueError):
+                        last = LLMError("BAD_RESPONSE", f"unexpected response shape: {r.text[:200]}")
+                        break
+                    # Reasoning models spend the budget on thinking: they come back with
+                    # finish_reason=length, or with empty content and only reasoning_content.
+                    # A tool-call reply is legitimately empty, so exclude that case.
+                    content = (msg.get("content") or "").strip()
+                    has_tools = bool(msg.get("tool_calls"))
+                    starved = choice.get("finish_reason") == "length" or (not content and not has_tools)
+                    if starved and payload["max_tokens"] < 32768:
+                        payload["max_tokens"] = min(payload["max_tokens"] * 2, 32768)
+                        last = LLMError("TRUNCATED",
+                                        f"{model}: output truncated or empty, raised max_tokens to {payload['max_tokens']}")
+                        continue
+                    if not content and not has_tools:
+                        last = LLMError("BAD_RESPONSE",
+                                        f"{model} returned empty content even at max_tokens={payload['max_tokens']}")
+                        break
+                    cfg.served_model = model
+                    cfg.served_key = cfg.key_label(key)
+                    return msg
+                if r.status_code in (429, 500, 502, 503, 504):
+                    rate_limited = r.status_code == 429
+                    last = LLMError("RATE_LIMIT" if rate_limited else "UPSTREAM",
+                                    f"{model}: HTTP {r.status_code}: {r.text[:160]}")
+                    # A free-tier 429 often clears within seconds
+                    time.sleep(6.0 * (attempt + 1) if rate_limited else 1.5 * (attempt + 1))
+                    continue
+                if r.status_code in (401, 403):
+                    # dead, revoked or quota-exhausted key: move to the reserve key
+                    auth_failed += 1
+                    last = LLMError("AUTH", f"{model}: HTTP {r.status_code}: {r.text[:160]}")
                     break
-                cfg.served_model = model
-                return msg
-            if r.status_code in (429, 500, 502, 503, 504):
-                rate_limited = r.status_code == 429
-                last = LLMError("RATE_LIMIT" if rate_limited else "UPSTREAM",
-                                f"{model}: HTTP {r.status_code}: {r.text[:160]}")
-                # A free-tier 429 often clears within seconds; too short a backoff silently downgrades the run
-                time.sleep(6.0 * (attempt + 1) if rate_limited else 1.5 * (attempt + 1))
-                continue
-            if r.status_code in (401, 403):
-                raise LLMError("AUTH", f"HTTP {r.status_code}: {r.text[:200]}")
-            if r.status_code == 404:
-                raise LLMError("BAD_MODEL", f"HTTP 404 (wrong model name or path): {model}: {r.text[:160]}")
-            raise LLMError("BAD_REQUEST", f"HTTP {r.status_code}: {r.text[:300]}")
-        # retries exhausted for this model -> move to the next one
-    raise last or LLMError("UPSTREAM", "every model in the chain failed")
+                if r.status_code == 404:
+                    raise LLMError("BAD_MODEL", f"HTTP 404 (wrong model name or path): {model}: {r.text[:160]}")
+                raise LLMError("BAD_REQUEST", f"HTTP {r.status_code}: {r.text[:300]}")
+            # this model is exhausted on this key -> next model
+        # every model failed on this key -> next key
+    if auth_failed and auth_failed >= len(cfg.keys) * len(cfg.chain):
+        raise LLMError("AUTH", f"every key and model rejected authentication: {last}")
+    raise last or LLMError("UPSTREAM", "every key and model in the chain failed")
 
 
 def parse_json_content(content: str) -> dict:

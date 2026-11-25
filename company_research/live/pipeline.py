@@ -52,10 +52,25 @@ class Bundle:
     analysis: dict = field(default_factory=dict)
 
 
-def _gather(ticker: str, as_of: str, box: tools.Toolbox) -> None:
-    """Real tool calls first; the code-side prefetch only fills gaps."""
-    box.call("get_price", {"ticker": ticker})
-    box.call("get_financials", {"ticker": ticker, "years": 3})
+def _gather(ticker: str, as_of: str, box: tools.Toolbox, cfg, mock: bool) -> list[dict]:
+    """The model chooses the tools; code executes them. A prefetch only fills what it missed."""
+    if mock:
+        trace = []
+        for name, args in (("get_price", {"ticker": ticker}),
+                           ("get_financials", {"ticker": ticker, "years": 3})):
+            res = box.call(name, args)
+            trace.append({"tool": name, "args": args, "ok": res["ok"],
+                          "error": (res.get("error") or {}).get("code"), "prefetch": True})
+        return trace
+
+    trace = agents.gather(cfg, ticker, as_of, box)
+    for name, args, missing in (("get_price", {"ticker": ticker}, box._price is None),
+                                ("get_financials", {"ticker": ticker, "years": 3}, box._sec is None)):
+        if missing:                      # the model skipped a tool the bundle cannot do without
+            res = box.call(name, args)
+            trace.append({"tool": name, "args": args, "ok": res["ok"],
+                          "error": (res.get("error") or {}).get("code"), "prefetch": True})
+    return trace
 
 
 def _filing_excerpts(ticker: str, as_of: str, missing: list[str]):
@@ -143,7 +158,7 @@ def run(ticker: str, as_of: str, out_root: Path | str | None = None,
     if not mock and cfg is None:
         cfg = llm.LLMConfig.from_env()
     box = tools.Toolbox(as_of=as_of)
-    _gather(ticker, as_of, box)
+    tool_trace = _gather(ticker, as_of, box, cfg, mock)
     if box._sec is None or box._price is None:
         raise RuntimeError("data acquisition failed: " + json.dumps(box.log, ensure_ascii=False))
 
@@ -176,7 +191,29 @@ def run(ticker: str, as_of: str, out_root: Path | str | None = None,
     # reuse the existing validator on the claim text so V1/V5/V6/V8 keep their meaning
     text = _claim_text(bundle)
     validation = agents.validate_live(box._sec, box._price, metrics, analysis, text, quarters=q)
+
+    # One real repair round: hand the errors back, rebuild the claims, re-validate.
+    repair = {"attempts": 0, "errors_before": [], "errors_after": []}
+    if not validation["ok"] and not mock:
+        repair["attempts"] = 1
+        repair["errors_before"] = list(validation["errors"])
+        capture_fix: dict = {}
+        try:
+            analysis = agents.analyze_materials(
+                cfg, ticker, as_of, box, metrics, q, excerpts, allowed, mock=False,
+                capture=capture_fix, previous=analysis, errors=validation["errors"])
+            bundle = build_bundle(ticker, as_of, box, q, filing, excerpts, analysis,
+                                  {"ok": True, "errors": [], "warnings": []}, {"missing": missing})
+            text = _claim_text(bundle)
+            validation = agents.validate_live(box._sec, box._price, metrics, analysis, text, quarters=q)
+            repair["errors_after"] = list(validation["errors"])
+            if capture_fix.get("messages"):
+                capture = capture_fix
+        except llm.LLMError as exc:
+            repair["errors_after"] = [f"repair call failed: {exc.code}"]
+
     bundle.validation = validation
+    repair["ok_after"] = validation["ok"]
 
     manifest = {
         "ticker": ticker.upper(), "as_of": as_of, "version": version,
@@ -194,12 +231,14 @@ def run(ticker: str, as_of: str, out_root: Path | str | None = None,
             "quarters": "SEC EDGAR companyfacts (10-Q XBRL)",
         },
         "is_mock": bool(mock),
+        "repair": repair,
         "missing": sorted(set(missing)),
-        "validation": validation,
+        "validation_ok": validation["ok"],
+        "files": {"validation": "run/validation.json", "tool_trace": "run/tool_trace.json"},
         "duration_s": round(time.time() - t0, 1),
     }
     manifest["transcript"] = capture
-    manifest["tool_log"] = list(box.log)
+    manifest["tool_log"] = tool_trace
     bundle.manifest = manifest
 
     out_root = Path(out_root) if out_root else ROOT / "materials"
@@ -225,10 +264,10 @@ def write_bundle(bundle: Bundle, outdir: Path) -> Path:
     materials.write_json(outdir / "run" / "validation.json", bundle.validation)
     materials.write_json(outdir / "run" / "tool_trace.json",
                          {"tool_calls": bundle.manifest.get("tool_log", [])})
-    materials.write_json(outdir / "run" / "repair_trace.json",
-                         {"repair_attempts": bundle.manifest.get("repair_attempts", 0),
-                          "note": "the materials path does not re-prompt; invalid claims are "
-                                  "reported, not silently dropped"})
+    repair = bundle.manifest.get("repair") or {"attempts": 0}
+    if not repair.get("attempts"):
+        repair["note"] = "validation passed on the first pass; no re-prompt was spent"
+    materials.write_json(outdir / "run" / "repair_trace.json", repair)
     msgs = bundle.manifest.get("transcript", {}).get("messages")
     if msgs:
         L = [f"# {bundle.ticker} prompt transcript", "",
