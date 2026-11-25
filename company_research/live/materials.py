@@ -4,7 +4,7 @@ The pipeline's primary output is no longer a report. It is a frozen, versioned d
 teammate can read without running code: typed facts, atomic claims, quoted excerpts, the
 evidence register, the forward-looking assumptions, and the run trace.
 
-Layout (documented in docs/MATERIALS_SCHEMA.md):
+Layout (documented in README.md, 'What one bundle contains'):
 
     materials/<as_of>_v<N>/
       INDEX.md  NVDA/  MSFT/

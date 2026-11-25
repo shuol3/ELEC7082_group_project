@@ -2,6 +2,7 @@
 
 This replaces the report as the primary product. The report/PDF path stays available behind
 `--legacy-report` for the recording, but nothing new is invested in it.
+The file contract is described in README.md.
 
 Everything numeric is computed here or in `agents.compute_metrics`; the model only writes
 claims and scenario proposals, and every claim must cite evidence that already exists.
