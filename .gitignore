@@ -1,10 +1,9 @@
 # ---------------------------------------------------------------------------
 # Credentials
 # ---------------------------------------------------------------------------
-# `.env` was tracked during development and is now untracked: the key it holds has been
-# in git history, so it must be rotated. Only the template is committed.
-.env
-.env.*
+# `.env` IS committed on purpose: the course handoff needs a key that works out of the box,
+# the account holds free quota only, and both keys are revoked at the end of the project.
+# A public repository means anyone can read it - treat the quota as expendable, not the account.
 !.env.example
 *.key
 *.pem

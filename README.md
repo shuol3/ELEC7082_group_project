@@ -42,14 +42,14 @@ for the recording only.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env            # then paste your own LLM_API_KEY (none ships with the repo)
+# .env already ships with a working free-tier key - nothing to configure
 python check_api.py             # key + tool calling + JSON mode, ~30s
-
-# no key? everything below still runs on real data with templated claims:
-python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm
 
 python -m company_research --ticker NVDA --as-of 2026-11-17
 python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17
+
+# saving quota? real data, templated claims, marked is_mock in the manifest
+python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm
 ```
 
 Output: `materials/<as_of>_<version>/<TICKER>/`, entry point `START_HERE.md`.
@@ -146,7 +146,12 @@ The collectors target NVDA and MSFT, not a general crawler: a ticker without ann
 | Keys | `LLM_API_KEY` + `LLM_FALLBACK_API_KEYS` | a dead or exhausted key hands over to the reserve |
 
 `manifest.json` records `model.served_by` and `model.served_key` - a sha1 prefix of whichever key
-answered, never the key itself. `.env` is untracked; only `.env.example` is committed.
+answered, never the key itself.
+
+**The key is in `.env`, committed on purpose.** The handoff needs a key that works on a fresh
+clone, the account holds free quota only, and both keys are revoked in the GLM console when the
+project ends. The repository is public, so treat the quota as expendable: if it runs dry, either
+swap in the reserve key or run with `--mock-llm`.
 
 ## Prompts
 
