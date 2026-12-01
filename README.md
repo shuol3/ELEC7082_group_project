@@ -42,8 +42,11 @@ for the recording only.
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env            # then fill LLM_API_KEY
+cp .env.example .env            # then paste your own LLM_API_KEY (none ships with the repo)
 python check_api.py             # key + tool calling + JSON mode, ~30s
+
+# no key? everything below still runs on real data with templated claims:
+python -m company_research --ticker NVDA --as-of 2026-11-17 --mock-llm
 
 python -m company_research --ticker NVDA --as-of 2026-11-17
 python run_batch.py --tickers NVDA,MSFT --as-of 2026-11-17

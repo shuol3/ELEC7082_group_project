@@ -23,7 +23,7 @@ def main() -> int:
     ap.add_argument("--mock-llm", action="store_true", help="deterministic claims, no quota spent")
     args = ap.parse_args()
 
-    llm.load_dotenv(".env")
+    llm.load_dotenv(Path(__file__).resolve().parent / ".env")  # cwd must not matter
     out_root = Path(__file__).resolve().parent / args.out_dir
     tickers = [t.strip().upper() for t in args.tickers.split(",") if t.strip()]
 

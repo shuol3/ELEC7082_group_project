@@ -46,7 +46,8 @@ class LLMConfig:
     def from_env(cls) -> "LLMConfig":
         key = os.environ.get("LLM_API_KEY", "").strip()
         if not key:
-            raise LLMError("AUTH", "LLM_API_KEY is not set (put it in .env or export it)")
+            raise LLMError("AUTH", "LLM_API_KEY is not set. Copy .env.example to .env and paste a key, "
+                             "or export LLM_API_KEY, or add --mock-llm to run without one")
         fb = os.environ.get("LLM_FALLBACK_MODELS", "glm-4-flash-250414,glm-z1-flash")
         return cls(
             base_url=os.environ.get("LLM_BASE_URL", "https://open.bigmodel.cn/api/paas/v4").rstrip("/"),
